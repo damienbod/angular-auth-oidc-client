@@ -35,7 +35,7 @@ describe('AutoLoginService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
 
       autoLoginService.checkSavedRedirectRouteAndNavigate(null);
 
@@ -49,7 +49,7 @@ describe('AutoLoginService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const readSpy = vi
         .spyOn(storagePersistenceService, 'read')
         .mockReturnValue(null);
@@ -72,7 +72,7 @@ describe('AutoLoginService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const readSpy = vi
         .spyOn(storagePersistenceService, 'read')
         .mockReturnValue('saved-route');
@@ -99,7 +99,7 @@ describe('AutoLoginService ', () => {
     it('should do nothing if config is null', () => {
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       autoLoginService.saveRedirectRoute(null, 'some-route');
 
@@ -109,7 +109,7 @@ describe('AutoLoginService ', () => {
     it('should call storageService with correct params', () => {
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       autoLoginService.saveRedirectRoute(
         { configId: 'configId1' },

@@ -570,7 +570,7 @@ describe('CheckAuthService', () => {
       );
       const spy = vi
         .spyOn(silentRenewService, 'getOrCreateIframe')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(document.createElement('iframe'));
 
       await firstValueFrom(
         checkAuthService.checkAuth(allConfigs[0], allConfigs)
@@ -784,7 +784,7 @@ describe('CheckAuthService', () => {
       );
       const spy = vi
         .spyOn(silentRenewService, 'getOrCreateIframe')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(document.createElement('iframe'));
 
       await firstValueFrom(
         checkAuthService.checkAuthIncludingServer(allConfigs[0], allConfigs)
@@ -870,7 +870,7 @@ describe('CheckAuthService', () => {
         .mockReturnValue(undefined);
       const getOrCreateIframeSpy = vi
         .spyOn(silentRenewService, 'getOrCreateIframe')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(document.createElement('iframe'));
 
       vi.spyOn(refreshSessionService, 'forceRefreshSession').mockReturnValue(
         of({
@@ -923,7 +923,7 @@ describe('CheckAuthService', () => {
         .mockReturnValue(undefined);
       const getOrCreateIframeSpy = vi
         .spyOn(silentRenewService, 'getOrCreateIframe')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(document.createElement('iframe'));
 
       vi.spyOn(refreshSessionService, 'forceRefreshSession').mockReturnValue(
         of({

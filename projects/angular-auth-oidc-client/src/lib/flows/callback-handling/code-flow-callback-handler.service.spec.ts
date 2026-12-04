@@ -213,7 +213,7 @@ describe('CodeFlowCallbackHandlerService', () => {
     it('should call url service with custom token params', async () => {
       const urlServiceSpy = vi
         .spyOn(urlService, 'createBodyForCodeFlowCodeRequest')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(null);
       const config = {
         configId: 'configId1',
         customParamsCodeRequest: { foo: 'bar' },

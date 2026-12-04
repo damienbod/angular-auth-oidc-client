@@ -81,7 +81,7 @@ describe('CodeFlowCallbackService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const config = {
         configId: 'configId1',
         triggerAuthorizationResultEvent: true,
@@ -121,7 +121,7 @@ describe('CodeFlowCallbackService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const config = {
         configId: 'configId1',
         triggerAuthorizationResultEvent: false,
@@ -190,7 +190,7 @@ describe('CodeFlowCallbackService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const config = {
         configId: 'configId1',
         triggerAuthorizationResultEvent: false,

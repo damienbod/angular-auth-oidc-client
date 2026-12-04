@@ -66,7 +66,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     it('should write authResult into the storage', async () => {
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const DUMMY_AUTH_RESULT = {
         refresh_token: 'dummy_refresh_token',
         id_token: 'some-id-token',
@@ -108,7 +108,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
       };
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const callbackContext = {
         authResult: DUMMY_AUTH_RESULT,
       } as CallbackContext;
@@ -146,7 +146,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
       };
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const callbackContext = {
         authResult: DUMMY_AUTH_RESULT,
       } as CallbackContext;
@@ -442,7 +442,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
       ];
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       vi.spyOn(signInKeyDataService, 'getSigningKeys').mockReturnValue(
         of(DUMMY_JWT_KEYS)
@@ -481,7 +481,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
       ];
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       vi.spyOn(signInKeyDataService, 'getSigningKeys').mockReturnValue(
         throwError(() => new Error('Error'))

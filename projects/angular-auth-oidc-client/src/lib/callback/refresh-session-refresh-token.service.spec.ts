@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, NEVER, of, throwError, TimeoutError } from 'rxjs';
+import {
+  EMPTY,
+  firstValueFrom,
+  NEVER,
+  of,
+  throwError,
+  TimeoutError,
+} from 'rxjs';
 import { mockProvider } from '../../test/auto-mock';
 import { AuthStateService } from '../auth-state/auth-state.service';
 import { CallbackContext } from '../flows/callback-context';
@@ -51,7 +58,7 @@ describe('RefreshSessionRefreshTokenService', () => {
 
   afterEach(() => {
     // cleanup the navigator.locks shadow defined by the lock tests
-    delete (navigator as any).locks;
+    Reflect.deleteProperty(navigator, 'locks');
   });
 
   it('should create', () => {
@@ -232,7 +239,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .mockReturnValue(undefined);
         const processSpy = vi
           .spyOn(flowsService, 'processRefreshToken')
-          .mockReturnValue(undefined as any);
+          .mockReturnValue(EMPTY);
         const callbackContext = await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -277,7 +284,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         );
         const processSpy = vi
           .spyOn(flowsService, 'processRefreshToken')
-          .mockReturnValue(undefined as any);
+          .mockReturnValue(EMPTY);
         const callbackContext = await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },

@@ -188,7 +188,7 @@ describe('OidcSecurityService', () => {
     it('should call configurationProvider.getAllConfigurations', () => {
       const spy = vi
         .spyOn(configurationService, 'getAllConfigurations')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue([]);
 
       oidcSecurityService.getConfigurations();
 
@@ -210,7 +210,7 @@ describe('OidcSecurityService', () => {
     it('should call configurationProvider.getOpenIDConfiguration with passed configId when configId is passed', () => {
       const spy = vi
         .spyOn(configurationService, 'getOpenIDConfiguration')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(of(null));
 
       oidcSecurityService.getConfiguration('configId');
 
@@ -525,7 +525,7 @@ describe('OidcSecurityService', () => {
       );
       const spy = vi
         .spyOn(flowsDataService, 'setAuthStateControl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       await firstValueFrom(oidcSecurityService.setState('anyString'));
 
@@ -543,7 +543,7 @@ describe('OidcSecurityService', () => {
       );
       const spy = vi
         .spyOn(flowsDataService, 'getAuthStateControl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue('');
 
       await firstValueFrom(oidcSecurityService.getState());
 

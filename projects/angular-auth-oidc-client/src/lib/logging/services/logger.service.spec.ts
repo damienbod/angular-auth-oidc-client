@@ -5,6 +5,9 @@ import { ConsoleLoggerService } from './console-logger.service';
 import { LogLevel } from '../types/logging.types';
 import { LoggerService } from './logger.service';
 
+// null is not a valid LogLevel but must be handled at runtime
+const NULL_LOG_LEVEL = null as unknown as LogLevel;
+
 describe('Logger Service', () => {
   let loggerService: LoggerService;
 
@@ -77,7 +80,7 @@ describe('Logger Service', () => {
       const spy = vi.spyOn(console, 'warn').mockReturnValue(undefined);
 
       loggerService.logWarning(
-        { configId: 'configId1', logLevel: null as any },
+        { configId: 'configId1', logLevel: NULL_LOG_LEVEL },
         'some message'
       );
       expect(spy).not.toHaveBeenCalled();
@@ -174,7 +177,7 @@ describe('Logger Service', () => {
       const spy = vi.spyOn(console, 'debug').mockReturnValue(undefined);
 
       loggerService.logDebug(
-        { configId: 'configId1', logLevel: null as any },
+        { configId: 'configId1', logLevel: NULL_LOG_LEVEL },
         'some message'
       );
       expect(spy).not.toHaveBeenCalled();

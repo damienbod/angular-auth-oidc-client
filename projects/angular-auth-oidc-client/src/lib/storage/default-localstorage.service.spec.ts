@@ -21,9 +21,7 @@ describe('DefaultLocalStorageService', () => {
 
   describe('read', () => {
     it('should call localstorage.getItem', () => {
-      const spy = vi
-        .spyOn(Storage.prototype, 'getItem')
-        .mockReturnValue(undefined as any);
+      const spy = vi.spyOn(Storage.prototype, 'getItem').mockReturnValue(null);
 
       service.read('henlo');
 

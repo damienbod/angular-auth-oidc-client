@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { EMPTY, firstValueFrom, of, throwError } from 'rxjs';
 import { mockProvider } from '../../../test/auto-mock';
 import { CheckAuthService } from '../../auth-state/check-auth.service';
 import { AuthWellKnownService } from '../../config/auth-well-known/auth-well-known.service';
@@ -516,7 +516,7 @@ describe('ParLoginService', () => {
 
       const checkAuthSpy = vi
         .spyOn(checkAuthService, 'checkAuth')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(EMPTY);
       const popupResult = { userClosed: true } as PopupResult;
 
       vi.spyOn(popupService, 'result$', 'get').mockReturnValue(of(popupResult));

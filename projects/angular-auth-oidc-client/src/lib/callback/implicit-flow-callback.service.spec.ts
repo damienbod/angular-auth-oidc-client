@@ -78,7 +78,7 @@ describe('ImplicitFlowCallbackService ', () => {
         .mockReturnValue(of(callbackContext));
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const config = {
         configId: 'configId1',
         triggerAuthorizationResultEvent: true,
@@ -114,7 +114,7 @@ describe('ImplicitFlowCallbackService ', () => {
         .mockReturnValue(of(callbackContext));
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const config = {
         configId: 'configId1',
         triggerAuthorizationResultEvent: false,
@@ -178,7 +178,7 @@ describe('ImplicitFlowCallbackService ', () => {
         .mockReturnValue(undefined);
       const routerSpy = vi
         .spyOn(router, 'navigateByUrl')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(Promise.resolve(true));
       const config = {
         configId: 'configId1',
         triggerAuthorizationResultEvent: false,

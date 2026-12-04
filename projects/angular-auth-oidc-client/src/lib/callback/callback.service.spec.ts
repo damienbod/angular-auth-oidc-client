@@ -41,7 +41,7 @@ describe('CallbackService ', () => {
     it('should call urlService.isCallbackFromSts with passed url', () => {
       const urlServiceSpy = vi
         .spyOn(urlService, 'isCallbackFromSts')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(false);
 
       callbackService.isCallback('anyUrl');
       expect(urlServiceSpy).toHaveBeenCalledTimes(1);
@@ -51,7 +51,7 @@ describe('CallbackService ', () => {
     it('should return false and not call urlService if currentUrl is empty', () => {
       const urlServiceSpy = vi
         .spyOn(urlService, 'isCallbackFromSts')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(false);
       const result = callbackService.isCallback('');
 
       expect(result).toBe(false);

@@ -200,7 +200,7 @@ describe('AuthWellKnownDataService', () => {
       );
 
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
-      expect((result as any).jwks_uri).toBeUndefined();
+      expect(result).not.toHaveProperty('jwks_uri');
       expect(result.jwksUri).toBe('jwks_uri');
       expect(result.issuer).toBe('localhost');
     });

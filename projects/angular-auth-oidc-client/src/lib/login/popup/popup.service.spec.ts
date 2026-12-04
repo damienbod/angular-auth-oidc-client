@@ -278,15 +278,13 @@ describe('PopUpService', () => {
 
     it('should log error and not open or write storage if url is empty', () => {
       // arrange
-      const popupSpy = vi
-        .spyOn(window, 'open')
-        .mockReturnValue(undefined as any);
+      const popupSpy = vi.spyOn(window, 'open').mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       // act
       popUpService.openPopUp('', {}, { configId: 'configId1' });
@@ -308,7 +306,7 @@ describe('PopUpService', () => {
       documentMock.defaultView = null;
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       // act
       popUpService.openPopUp('url', {}, { configId: 'configId1' });
@@ -318,7 +316,7 @@ describe('PopUpService', () => {
     });
 
     describe('popup closed', () => {
-      let popup: Window;
+      let popup: Pick<Window, 'close'> & { closed: boolean };
       let popupResult: PopupResult;
       let emittedResults: PopupResult[];
       let listener: (event: MessageEvent) => void;
@@ -329,10 +327,10 @@ describe('PopUpService', () => {
       beforeEach(() => {
         popup = {
           closed: false,
-          close: () => undefined,
-        } as Window;
+          close: (): void => undefined,
+        };
 
-        vi.spyOn(window, 'open').mockReturnValue(popup);
+        vi.spyOn(window, 'open').mockReturnValue(popup as Window);
 
         listener = (): void => {
           return;
@@ -413,7 +411,7 @@ describe('PopUpService', () => {
 
         // cleanup the interval started by openPopUp
         documentMock.defaultView = window;
-        (popup as any).closed = true;
+        popup.closed = true;
         await vi.advanceTimersByTimeAsync(200);
       });
 
@@ -462,7 +460,7 @@ describe('PopUpService', () => {
         expect(emittedResults.length).toBe(0);
 
         // cleanup the interval started by openPopUp
-        (popup as any).closed = true;
+        popup.closed = true;
         await vi.advanceTimersByTimeAsync(200);
       });
 
@@ -473,7 +471,7 @@ describe('PopUpService', () => {
         expect(popupResult).toEqual({} as PopupResult);
         expect(removeItemSpy).not.toHaveBeenCalled();
 
-        (popup as any).closed = true;
+        popup.closed = true;
 
         await vi.advanceTimersByTimeAsync(200);
 
@@ -495,7 +493,7 @@ describe('PopUpService', () => {
       it('should stop polling the popup after it has been cleaned up', async () => {
         // arrange
         popUpService.openPopUp('url', undefined, { configId: 'configId1' });
-        (popup as any).closed = true;
+        popup.closed = true;
         await vi.advanceTimersByTimeAsync(200);
 
         // act

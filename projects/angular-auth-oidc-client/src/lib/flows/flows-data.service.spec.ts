@@ -40,7 +40,7 @@ describe('Flows Data Service', () => {
     it('should create a nonce and store it', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const result = service.createNonce({ configId: 'configId1' });
 
       expect(result).toBeTruthy();
@@ -85,7 +85,7 @@ describe('Flows Data Service', () => {
     it('should save the auth state control in the store', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       service.setAuthStateControl('ToSave', { configId: 'configId1' });
 
@@ -110,7 +110,7 @@ describe('Flows Data Service', () => {
       );
       const setSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const result = service.getExistingOrCreateAuthStateControl({
         configId: 'configId1',
       });
@@ -135,7 +135,7 @@ describe('Flows Data Service', () => {
       );
       const setSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const result = service.getExistingOrCreateAuthStateControl({
         configId: 'configId1',
       });
@@ -150,7 +150,7 @@ describe('Flows Data Service', () => {
     it('should save the session state in the storage', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       service.setSessionState('Genesis', { configId: 'configId1' });
 
@@ -197,7 +197,7 @@ describe('Flows Data Service', () => {
     it('should create a random code verifier and store it', () => {
       const setSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const result = service.createCodeVerifier({ configId: 'configId1' });
 
       expect(result).toBeTruthy();
@@ -232,7 +232,7 @@ describe('Flows Data Service', () => {
       );
       const spyWrite = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const isCodeFlowInProgressResult = service.isCodeFlowInProgress(config);
 
       expect(spyWrite).not.toHaveBeenCalled();
@@ -271,7 +271,7 @@ describe('Flows Data Service', () => {
 
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       service.setCodeFlowInProgress({ configId: 'configId1' });
       expect(spy).toHaveBeenCalledTimes(1);
@@ -285,7 +285,7 @@ describe('Flows Data Service', () => {
     it('should set resetCodeFlowInProgress to false when called', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       service.resetCodeFlowInProgress({ configId: 'configId1' });
       expect(spy).toHaveBeenCalledTimes(1);
@@ -336,7 +336,7 @@ describe('Flows Data Service', () => {
       );
       const spyWrite = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       vi.advanceTimersByTime(1000);
 
@@ -378,7 +378,7 @@ describe('Flows Data Service', () => {
       );
       const spyWrite = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       vi.advanceTimersByTime((config.silentRenewTimeoutInSeconds + 1) * 1000);
 
@@ -422,7 +422,7 @@ describe('Flows Data Service', () => {
       );
       const spyWrite = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const isSilentRenewRunningResult = service.isSilentRenewRunning(config);
 
       expect(spyWrite).not.toHaveBeenCalled();
@@ -462,7 +462,7 @@ describe('Flows Data Service', () => {
       };
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       service.setSilentRenewRunning({ configId: 'configId1' });
       expect(spy).toHaveBeenCalledTimes(1);
@@ -486,7 +486,7 @@ describe('Flows Data Service', () => {
     it('should set resetSilentRenewRunning to empty string when called', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
       service.resetSilentRenewRunning({ configId: 'configId1' });
       expect(spy).toHaveBeenCalledTimes(1);
