@@ -87,6 +87,7 @@ describe(`AuthHttpInterceptor`, () => {
 
   function runTests(): void {
     it('should add an Authorization header when route matches and token is present', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       let response: unknown;
 
@@ -104,10 +105,12 @@ describe(`AuthHttpInterceptor`, () => {
         true
       );
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.get('Authorization')).toBe(
@@ -121,6 +124,7 @@ describe(`AuthHttpInterceptor`, () => {
     });
 
     it('should not add an Authorization header when `secureRoutes` is not given', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       let response: unknown;
 
@@ -136,10 +140,12 @@ describe(`AuthHttpInterceptor`, () => {
         true
       );
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
@@ -151,6 +157,7 @@ describe(`AuthHttpInterceptor`, () => {
     });
 
     it('should not add an Authorization header when no routes configured', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       let response: unknown;
 
@@ -168,10 +175,12 @@ describe(`AuthHttpInterceptor`, () => {
         'thisIsAToken'
       );
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
@@ -183,6 +192,7 @@ describe(`AuthHttpInterceptor`, () => {
     });
 
     it('should not add an Authorization header when route is configured but no token is present', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       let response: unknown;
 
@@ -198,10 +208,12 @@ describe(`AuthHttpInterceptor`, () => {
       );
       vi.spyOn(authStateService, 'getAccessToken').mockReturnValue('');
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
@@ -213,6 +225,7 @@ describe(`AuthHttpInterceptor`, () => {
     });
 
     it('should not add an Authorization header when no config is present', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       let response: unknown;
 
@@ -220,10 +233,12 @@ describe(`AuthHttpInterceptor`, () => {
         false
       );
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
@@ -235,6 +250,7 @@ describe(`AuthHttpInterceptor`, () => {
     });
 
     it('should not add an Authorization header when no configured route is matching the request', () => {
+      // Arrange
       vi.spyOn(configurationService, 'hasAtLeastOneConfig').mockReturnValue(
         true
       );
@@ -255,10 +271,12 @@ describe(`AuthHttpInterceptor`, () => {
         matchingConfig: null,
       });
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
@@ -270,6 +288,7 @@ describe(`AuthHttpInterceptor`, () => {
     });
 
     it('should add an Authorization header when multiple routes are configured and token is present', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       const actionUrl2 = `https://some-other-url.com/`;
       let response: unknown;
@@ -286,6 +305,7 @@ describe(`AuthHttpInterceptor`, () => {
         true
       );
 
+      // Act
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });
@@ -294,6 +314,7 @@ describe(`AuthHttpInterceptor`, () => {
         response2 = data;
       });
 
+      // Assert
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
       expect(httpRequest.request.headers.has('Authorization')).toEqual(true);

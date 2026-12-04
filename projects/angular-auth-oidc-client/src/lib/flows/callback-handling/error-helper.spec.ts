@@ -25,30 +25,37 @@ describe('error helper', () => {
     });
 
     it('should return true on http error with status = 0', () => {
+      // Act & Assert
       expect(isNetworkError(CONNECTION_ERROR)).toBe(true);
     });
 
     it('should return true on http error with status = 0 and unknown error', () => {
+      // Act & Assert
       expect(isNetworkError(UNKNOWN_CONNECTION_ERROR)).toBe(true);
     });
 
     it('should return true on http error with status <> 0 and error ProgressEvent', () => {
+      // Act & Assert
       expect(isNetworkError(PARTIAL_CONNECTION_ERROR)).toBe(true);
     });
 
     it('should return false on non http error', () => {
+      // Act & Assert
       expect(isNetworkError(new Error('not a HttpErrorResponse'))).toBe(false);
     });
 
     it('should return false on string error', () => {
+      // Act & Assert
       expect(isNetworkError('not a HttpErrorResponse')).toBe(false);
     });
 
     it('should return false on undefined', () => {
+      // Act & Assert
       expect(isNetworkError(undefined)).toBe(false);
     });
 
     it('should return false on empty http error', () => {
+      // Act & Assert
       expect(isNetworkError(HTTP_ERROR)).toBe(false);
     });
   });

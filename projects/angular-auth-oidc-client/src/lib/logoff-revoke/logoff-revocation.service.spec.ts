@@ -53,6 +53,7 @@ describe('Logout and Revoke Service', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
@@ -124,9 +125,9 @@ describe('Logout and Revoke Service', () => {
 
       // Act
       service.revokeAccessToken(config, paramToken);
+
       // Assert
       expect(revocationSpy).toHaveBeenCalledTimes(1);
-      // Assert
       expect(revocationSpy).toHaveBeenCalledWith(paramToken, config);
     });
 
@@ -146,9 +147,9 @@ describe('Logout and Revoke Service', () => {
 
       // Act
       service.revokeAccessToken(config);
+
       // Assert
       expect(revocationSpy).toHaveBeenCalledTimes(1);
-      // Assert
       expect(revocationSpy).toHaveBeenCalledWith(paramToken, config);
     });
 
@@ -247,6 +248,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeAccessToken(config));
 
       // Assert
@@ -279,6 +281,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeAccessToken(config));
 
       // Assert
@@ -312,6 +315,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.revokeAccessToken(config))
       ).rejects.toThrow('Revocation request failed');
@@ -358,9 +362,9 @@ describe('Logout and Revoke Service', () => {
 
       // Act
       service.revokeRefreshToken(config, paramToken);
+
       // Assert
       expect(revocationSpy).toHaveBeenCalledTimes(1);
-      // Assert
       expect(revocationSpy).toHaveBeenCalledWith(paramToken, config);
     });
 
@@ -377,11 +381,12 @@ describe('Logout and Revoke Service', () => {
         .mockReturnValue(undefined as any);
 
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
+
       // Act
       service.revokeRefreshToken(config);
+
       // Assert
       expect(revocationSpy).toHaveBeenCalledTimes(1);
-      // Assert
       expect(revocationSpy).toHaveBeenCalledWith(paramToken, config);
     });
 
@@ -480,6 +485,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeRefreshToken(config));
 
       // Assert
@@ -512,6 +518,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeRefreshToken(config));
 
       // Assert
@@ -545,6 +552,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.revokeRefreshToken(config))
       ).rejects.toThrow('Revocation request failed');
@@ -1010,7 +1018,6 @@ describe('Logout and Revoke Service', () => {
       expect(revokeRefreshTokenSpy).toHaveBeenCalledTimes(1);
       expect(revokeAccessTokenSpy).toHaveBeenCalledTimes(1);
       expect(logoffSpy).toHaveBeenCalledTimes(1);
-      // Assert
       expect(logoffSpy).toHaveBeenCalledWith(config, [config], { urlHandler });
     });
 

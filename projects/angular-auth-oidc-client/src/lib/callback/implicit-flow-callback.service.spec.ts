@@ -37,11 +37,13 @@ describe('ImplicitFlowCallbackService ', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(implicitFlowCallbackService).toBeTruthy();
   });
 
   describe('authorizedImplicitFlowCallback', () => {
     it('should call flowsService.processImplicitFlowCallback with hash if given', () => {
+      // Arrange
       const spy = vi
         .spyOn(flowsService, 'processImplicitFlowCallback')
         .mockReturnValue(of({} as CallbackContext));
@@ -50,18 +52,21 @@ describe('ImplicitFlowCallbackService ', () => {
         triggerAuthorizationResultEvent: true,
       };
 
+      // Act
       implicitFlowCallbackService.authenticatedImplicitFlowCallback(
         config,
         [config],
         'some-hash'
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith(config, [config], 'some-hash');
     });
 
     it('should do nothing if triggerAuthorizationResultEvent is true and isRenewProcess is true', async () => {
+      // Arrange
       const callbackContext = {
         code: '',
         refreshToken: '',
@@ -84,6 +89,7 @@ describe('ImplicitFlowCallbackService ', () => {
         triggerAuthorizationResultEvent: true,
       };
 
+      // Act
       await firstValueFrom(
         implicitFlowCallbackService.authenticatedImplicitFlowCallback(
           config,
@@ -92,12 +98,14 @@ describe('ImplicitFlowCallbackService ', () => {
         )
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], 'some-hash');
       expect(routerSpy).not.toHaveBeenCalled();
     });
 
     it('should call router if triggerAuthorizationResultEvent is false and isRenewProcess is false', async () => {
+      // Arrange
       const callbackContext = {
         code: '',
         refreshToken: '',
@@ -121,6 +129,7 @@ describe('ImplicitFlowCallbackService ', () => {
         postLoginRoute: 'postLoginRoute',
       };
 
+      // Act
       await firstValueFrom(
         implicitFlowCallbackService.authenticatedImplicitFlowCallback(
           config,
@@ -129,6 +138,7 @@ describe('ImplicitFlowCallbackService ', () => {
         )
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], 'some-hash');
       expect(routerSpy).toHaveBeenCalledTimes(1);
@@ -136,6 +146,7 @@ describe('ImplicitFlowCallbackService ', () => {
     });
 
     it('should reset silent renew and stop the periodic token check in case of error', async () => {
+      // Arrange
       vi.spyOn(flowsService, 'processImplicitFlowCallback').mockReturnValue(
         throwError(() => new Error('error'))
       );
@@ -151,6 +162,7 @@ describe('ImplicitFlowCallbackService ', () => {
         postLoginRoute: 'postLoginRoute',
       };
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           implicitFlowCallbackService.authenticatedImplicitFlowCallback(
@@ -166,6 +178,7 @@ describe('ImplicitFlowCallbackService ', () => {
 
     it(`should navigate to unauthorizedRoute in case of error and  in case of error and
         triggerAuthorizationResultEvent is false`, async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(false);
       vi.spyOn(flowsService, 'processImplicitFlowCallback').mockReturnValue(
         throwError(() => new Error('error'))
@@ -185,6 +198,7 @@ describe('ImplicitFlowCallbackService ', () => {
         unauthorizedRoute: 'unauthorizedRoute',
       };
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           implicitFlowCallbackService.authenticatedImplicitFlowCallback(

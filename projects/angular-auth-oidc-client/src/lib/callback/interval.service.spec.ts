@@ -33,57 +33,71 @@ describe('IntervalService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(intervalService).toBeTruthy();
   });
 
   describe('isTokenValidationRunning', () => {
     it('should return false when no validation subscription is running', () => {
+      // Arrange
       intervalService.runTokenValidationRunning = null;
 
+      // Act & Assert
       expect(intervalService.isTokenValidationRunning()).toBe(false);
     });
 
     it('should return true when a validation subscription is running', () => {
+      // Arrange
       intervalService.runTokenValidationRunning = new Subscription();
 
+      // Act & Assert
       expect(intervalService.isTokenValidationRunning()).toBe(true);
     });
   });
 
   describe('stopPeriodicTokenCheck', () => {
     it('should call unsubscribe and set to null', () => {
+      // Arrange
       intervalService.runTokenValidationRunning = new Subscription();
       const spy = vi
         .spyOn(intervalService.runTokenValidationRunning, 'unsubscribe')
         .mockReturnValue(undefined);
 
+      // Act
       intervalService.stopPeriodicTokenCheck();
 
+      // Assert
       expect(spy).toHaveBeenCalled();
       expect(intervalService.runTokenValidationRunning).toBeNull();
     });
 
     it('should do nothing if `runTokenValidationRunning` is null', () => {
+      // Arrange
       intervalService.runTokenValidationRunning = new Subscription();
       const spy = vi
         .spyOn(intervalService.runTokenValidationRunning, 'unsubscribe')
         .mockReturnValue(undefined);
 
       intervalService.runTokenValidationRunning = null;
+
+      // Act
       intervalService.stopPeriodicTokenCheck();
 
+      // Assert
       expect(spy).not.toHaveBeenCalled();
     });
   });
 
   describe('startPeriodicTokenCheck', () => {
     it('should start check after correct milliseconds', async () => {
+      // Arrange
       const periodicCheck = intervalService.startPeriodicTokenCheck(0.5);
       const spy = vi.fn();
       const sub = periodicCheck.subscribe(() => {
         spy();
       });
 
+      // Act & Assert
       await vi.advanceTimersByTimeAsync(490);
       expect(spy).not.toHaveBeenCalled();
 

@@ -49,11 +49,13 @@ describe('AuthWellKnownDataService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('getWellKnownEndPointsForConfig url handling', () => {
     it('should add suffix if it does not exist on current URL', async () => {
+      // Arrange
       const dataServiceSpy = vi
         .spyOn(dataService, 'get')
         .mockReturnValue(of({}));
@@ -65,13 +67,16 @@ describe('AuthWellKnownDataService', () => {
         strictIssuerValidationOnWellKnownRetrievalOff: true,
       };
 
+      // Act
       await firstValueFrom(service.getWellKnownEndPointsForConfig(config));
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
       expect(dataServiceSpy).toHaveBeenCalledWith(urlWithSuffix, config);
     });
 
     it('should not add suffix if it does exist on current url', async () => {
+      // Arrange
       const dataServiceSpy = vi
         .spyOn(dataService, 'get')
         .mockReturnValue(of({}));
@@ -82,13 +87,16 @@ describe('AuthWellKnownDataService', () => {
         strictIssuerValidationOnWellKnownRetrievalOff: true,
       };
 
+      // Act
       await firstValueFrom(service.getWellKnownEndPointsForConfig(config));
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
       expect(dataServiceSpy).toHaveBeenCalledWith(urlWithSuffix, config);
     });
 
     it('should not add suffix if it does exist in the middle of current url', async () => {
+      // Arrange
       const dataServiceSpy = vi
         .spyOn(dataService, 'get')
         .mockReturnValue(of({}));
@@ -99,13 +107,16 @@ describe('AuthWellKnownDataService', () => {
         strictIssuerValidationOnWellKnownRetrievalOff: true,
       };
 
+      // Act
       await firstValueFrom(service.getWellKnownEndPointsForConfig(config));
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
       expect(dataServiceSpy).toHaveBeenCalledWith(urlWithSuffix, config);
     });
 
     it('should use the custom suffix provided in the config', async () => {
+      // Arrange
       const dataServiceSpy = vi
         .spyOn(dataService, 'get')
         .mockReturnValue(of({}));
@@ -118,13 +129,16 @@ describe('AuthWellKnownDataService', () => {
         strictIssuerValidationOnWellKnownRetrievalOff: true,
       };
 
+      // Act
       await firstValueFrom(service.getWellKnownEndPointsForConfig(config));
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
       expect(dataServiceSpy).toHaveBeenCalledWith(urlWithSuffix, config);
     });
 
     it('should return the endpoints when the request succeeds after one retry', async () => {
+      // Arrange
       vi.spyOn(dataService, 'get').mockReturnValue(
         createRetriableStream(
           throwError(() => new Error('one')),
@@ -132,6 +146,7 @@ describe('AuthWellKnownDataService', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(
         service.getWellKnownEndPointsForConfig({
           configId: 'configId1',
@@ -139,11 +154,13 @@ describe('AuthWellKnownDataService', () => {
         })
       );
 
+      // Assert
       expect(res.issuer).toBe(DUMMY_WELL_KNOWN_DOCUMENT.issuer);
       expect(res.jwksUri).toBe(DUMMY_WELL_KNOWN_DOCUMENT.jwks_uri);
     });
 
     it('should return the endpoints when the request succeeds after two retries', async () => {
+      // Arrange
       vi.spyOn(dataService, 'get').mockReturnValue(
         createRetriableStream(
           throwError(() => new Error('one')),
@@ -152,6 +169,7 @@ describe('AuthWellKnownDataService', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(
         service.getWellKnownEndPointsForConfig({
           configId: 'configId1',
@@ -159,11 +177,13 @@ describe('AuthWellKnownDataService', () => {
         })
       );
 
+      // Assert
       expect(res.issuer).toBe(DUMMY_WELL_KNOWN_DOCUMENT.issuer);
       expect(res.jwksUri).toBe(DUMMY_WELL_KNOWN_DOCUMENT.jwks_uri);
     });
 
     it('should fail after three tries', async () => {
+      // Arrange
       vi.spyOn(dataService, 'get').mockReturnValue(
         createRetriableStream(
           throwError(() => new Error('one')),
@@ -173,6 +193,7 @@ describe('AuthWellKnownDataService', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.getWellKnownEndPointsForConfig({
@@ -186,12 +207,14 @@ describe('AuthWellKnownDataService', () => {
 
   describe('getWellKnownEndPointsForConfig', () => {
     it('should get the well-known document and map it', async () => {
+      // Arrange
       const dataServiceSpy = vi.spyOn(dataService, 'get').mockReturnValue(
         of({
           issuer: 'localhost',
           jwks_uri: 'jwks_uri',
         })
       );
+      // Act
       const result = await firstValueFrom(
         service.getWellKnownEndPointsForConfig({
           configId: 'configId1',
@@ -199,6 +222,7 @@ describe('AuthWellKnownDataService', () => {
         })
       );
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
       expect((result as any).jwks_uri).toBeUndefined();
       expect(result.jwksUri).toBe('jwks_uri');
@@ -206,6 +230,7 @@ describe('AuthWellKnownDataService', () => {
     });
 
     it('should throw error and log if no authwellknownUrl is given', async () => {
+      // Arrange
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -214,6 +239,7 @@ describe('AuthWellKnownDataService', () => {
         authWellknownEndpointUrl: undefined,
       };
 
+      // Act & Assert
       try {
         await firstValueFrom(service.getWellKnownEndPointsForConfig(config));
         expect.fail('expected an error');
@@ -228,6 +254,7 @@ describe('AuthWellKnownDataService', () => {
     });
 
     it('should merge the mapped endpoints with the provided endpoints', async () => {
+      // Arrange
       vi.spyOn(dataService, 'get').mockReturnValue(
         of(DUMMY_WELL_KNOWN_DOCUMENT)
       );
@@ -237,6 +264,7 @@ describe('AuthWellKnownDataService', () => {
         revocationEndpoint: 'config-revocationEndpoint',
         jwksUri: DUMMY_WELL_KNOWN_DOCUMENT.jwks_uri,
       };
+      // Act
       const result = await firstValueFrom(
         service.getWellKnownEndPointsForConfig({
           configId: 'configId1',
@@ -248,10 +276,12 @@ describe('AuthWellKnownDataService', () => {
         })
       );
 
+      // Assert
       expect(result).toEqual(expect.objectContaining(expected));
     });
 
     it('should throw error and log if well known issuer does not match authwellknownUrl', async () => {
+      // Arrange
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -269,6 +299,7 @@ describe('AuthWellKnownDataService', () => {
         authWellknownEndpointUrl: DUMMY_WELL_KNOWN_DOCUMENT.issuer,
       };
 
+      // Act & Assert
       try {
         const result = await firstValueFrom(
           service.getWellKnownEndPointsForConfig(config)
@@ -292,6 +323,7 @@ describe('AuthWellKnownDataService', () => {
     });
 
     it('should throw no error if well known issuer does not match authwellknownUrl and validation is disabled', async () => {
+      // Arrange
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -309,15 +341,18 @@ describe('AuthWellKnownDataService', () => {
         authWellknownEndpointUrl: DUMMY_WELL_KNOWN_DOCUMENT.issuer,
         strictIssuerValidationOnWellKnownRetrievalOff: true,
       };
+      // Act
       const result = await firstValueFrom(
         service.getWellKnownEndPointsForConfig(config)
       );
 
+      // Assert
       expect(result.issuer).toBe(DUMMY_MALICIOUS_URL);
       expect(loggerSpy).not.toHaveBeenCalled();
     });
 
     it('should not throw an error but log if well known issuer has a trailing slash compared to authwellknownUrl ', async () => {
+      // Arrange
       const trailingSlashIssuerWellKnown = {
         ...DUMMY_WELL_KNOWN_DOCUMENT,
         issuer: DUMMY_WELL_KNOWN_DOCUMENT.issuer + '/',
@@ -330,6 +365,7 @@ describe('AuthWellKnownDataService', () => {
       const expected: AuthWellKnownEndpoints = {
         issuer: DUMMY_WELL_KNOWN_DOCUMENT.issuer + '/',
       };
+      // Act
       const result = await firstValueFrom(
         service.getWellKnownEndPointsForConfig({
           configId: 'configId1',
@@ -337,10 +373,12 @@ describe('AuthWellKnownDataService', () => {
         })
       );
 
+      // Assert
       expect(result).toEqual(expect.objectContaining(expected));
     });
 
     it('should merge the mapped endpoints with the provided endpoints and ignore issuer/authwellknownUrl mismatch', async () => {
+      // Arrange
       const maliciousWellKnown = {
         ...DUMMY_WELL_KNOWN_DOCUMENT,
         issuer: DUMMY_MALICIOUS_URL,
@@ -354,6 +392,7 @@ describe('AuthWellKnownDataService', () => {
         jwksUri: DUMMY_WELL_KNOWN_DOCUMENT.jwks_uri,
         issuer: DUMMY_WELL_KNOWN_DOCUMENT.issuer,
       };
+      // Act
       const result = await firstValueFrom(
         service.getWellKnownEndPointsForConfig({
           configId: 'configId1',
@@ -366,6 +405,7 @@ describe('AuthWellKnownDataService', () => {
         })
       );
 
+      // Assert
       expect(result).toEqual(expect.objectContaining(expected));
     });
   });

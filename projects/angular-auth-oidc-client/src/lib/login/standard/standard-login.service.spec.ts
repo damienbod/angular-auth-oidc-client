@@ -54,11 +54,13 @@ describe('StandardLoginService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(standardLoginService).toBeTruthy();
   });
 
   describe('loginStandard', () => {
     it('should do nothing if it has an invalid response type', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -75,16 +77,19 @@ describe('StandardLoginService', () => {
         'queryAndStoreAuthWellKnownEndPoints'
       );
 
+      // Act
       standardLoginService.loginStandard({
         configId: 'configId1',
       });
 
+      // Assert
       expect(loggerSpy).toHaveBeenCalled();
       expect(setCodeFlowInProgressSpy).not.toHaveBeenCalled();
       expect(queryAndStoreAuthWellKnownEndPointsSpy).not.toHaveBeenCalled();
     });
 
     it('should call flowsDataService.setCodeFlowInProgress() if everything fits', () => {
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -103,12 +108,15 @@ describe('StandardLoginService', () => {
         .spyOn(flowsDataService, 'setCodeFlowInProgress')
         .mockReturnValue(undefined);
 
+      // Act
       standardLoginService.loginStandard(config);
 
+      // Assert
       expect(flowsDataSpy).toHaveBeenCalled();
     });
 
     it('should redirect to URL with no URL handler', async () => {
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -125,13 +133,17 @@ describe('StandardLoginService', () => {
       vi.spyOn(urlService, 'getAuthorizeUrl').mockReturnValue(of('someUrl'));
       const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
 
+      // Act
       standardLoginService.loginStandard(config);
       await vi.advanceTimersByTimeAsync(0);
+
+      // Assert
       expect(redirectSpy).toHaveBeenCalledTimes(1);
       expect(redirectSpy).toHaveBeenCalledWith('someUrl');
     });
 
     it('should redirect to URL with URL handler when urlHandler is given', async () => {
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -154,14 +166,18 @@ describe('StandardLoginService', () => {
         spy(url);
       };
 
+      // Act
       standardLoginService.loginStandard(config, { urlHandler });
       await vi.advanceTimersByTimeAsync(0);
+
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('someUrl');
       expect(redirectSpy).not.toHaveBeenCalled();
     });
 
     it('should call resetSilentRenewRunning', async () => {
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -180,13 +196,16 @@ describe('StandardLoginService', () => {
         .spyOn(flowsDataService, 'resetSilentRenewRunning')
         .mockReturnValue(undefined);
 
+      // Act
       standardLoginService.loginStandard(config, {});
       await vi.advanceTimersByTimeAsync(0);
 
+      // Assert
       expect(flowsDataSpy).toHaveBeenCalled();
     });
 
     it('should call getAuthorizeUrl with custom params if they are given as parameter', async () => {
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -207,10 +226,13 @@ describe('StandardLoginService', () => {
         .spyOn(redirectService, 'redirectTo')
         .mockImplementation(() => undefined);
 
+      // Act
       standardLoginService.loginStandard(config, {
         customParams: { to: 'add', as: 'well' },
       });
       await vi.advanceTimersByTimeAsync(0);
+
+      // Assert
       expect(redirectSpy).toHaveBeenCalledTimes(1);
       expect(redirectSpy).toHaveBeenCalledWith('someUrl');
       expect(getAuthorizeUrlSpy).toHaveBeenCalledTimes(1);
@@ -220,6 +242,7 @@ describe('StandardLoginService', () => {
     });
 
     it('should do nothing but log if getAuthorizeUrl returns falsy', async () => {
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -242,8 +265,11 @@ describe('StandardLoginService', () => {
         .spyOn(redirectService, 'redirectTo')
         .mockImplementation(() => undefined);
 
+      // Act
       standardLoginService.loginStandard(config);
       await vi.advanceTimersByTimeAsync(0);
+
+      // Assert
       expect(loggerSpy).toHaveBeenCalledTimes(1);
       expect(loggerSpy).toHaveBeenCalledWith(
         config,

@@ -4,6 +4,7 @@ import { wildcardToRegExp } from './regex.helper';
 describe('RegexHelper', () => {
   describe('wildcardToRegExp', () => {
     it('should match wildcards', () => {
+      // Act & Assert
       expect(
         wildcardToRegExp('https://third-route.com/*/test').test(
           'https://third-route.com/test2'

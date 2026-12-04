@@ -23,16 +23,15 @@ describe('CryptoService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(cryptoService).toBeTruthy();
   });
 
   it('should return crypto if crypto is present', () => {
-    // arrange
-
-    // act
+    // Act
     const crypto = cryptoService.getCrypto();
 
-    // assert
+    // Assert
     expect(crypto).toBe('some-thing');
   });
 });
@@ -57,16 +56,15 @@ describe('CryptoService: msCrypto', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(cryptoService).toBeTruthy();
   });
 
   it('should return msCrypto if crypto is not present', () => {
-    // arrange
-
-    // act
+    // Act
     const crypto = cryptoService.getCrypto();
 
-    // assert
+    // Assert
     expect(crypto).toBe('some-msCrypto-thing');
   });
 });

@@ -55,15 +55,18 @@ describe('RefreshSessionRefreshTokenService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(refreshSessionRefreshTokenService).toBeTruthy();
   });
 
   describe('refreshSessionWithRefreshTokens', () => {
     it('should call flowsService.processRefreshToken()', async () => {
+      // Arrange
       const spy = vi
         .spyOn(flowsService, 'processRefreshToken')
         .mockReturnValue(of({} as CallbackContext));
 
+      // Act
       await firstValueFrom(
         refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
           { configId: 'configId1' },
@@ -71,10 +74,12 @@ describe('RefreshSessionRefreshTokenService', () => {
         )
       );
 
+      // Assert
       expect(spy).toHaveBeenCalled();
     });
 
     it('should reset authorization data in case of error', async () => {
+      // Arrange
       vi.spyOn(flowsService, 'processRefreshToken').mockReturnValue(
         throwError(() => new Error('error'))
       );
@@ -82,6 +87,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         .spyOn(resetAuthDataService, 'resetAuthorizationData')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
@@ -94,6 +100,7 @@ describe('RefreshSessionRefreshTokenService', () => {
     });
 
     it('should preserve authorization data and the original error for network failures', async () => {
+      // Arrange
       const networkError = new HttpErrorResponse({
         error: new ProgressEvent('error'),
         status: 0,
@@ -112,6 +119,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         'stopPeriodicTokenCheck'
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
@@ -121,11 +129,13 @@ describe('RefreshSessionRefreshTokenService', () => {
         )
       ).rejects.toBe(networkError);
 
+      // Assert
       expect(resetAuthorizationDataSpy).not.toHaveBeenCalled();
       expect(stopPeriodicTokenCheckSpy).not.toHaveBeenCalled();
     });
 
     it('should time out refreshes without clearing authorization data', async () => {
+      // Arrange
       vi.spyOn(flowsService, 'processRefreshToken').mockReturnValue(NEVER);
       const resetAuthorizationDataSpy = vi.spyOn(
         resetAuthDataService,
@@ -135,6 +145,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         intervalService,
         'stopPeriodicTokenCheck'
       );
+      // Act
       const result = firstValueFrom(
         refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
           {
@@ -148,12 +159,14 @@ describe('RefreshSessionRefreshTokenService', () => {
       result.catch(() => undefined);
       await vi.advanceTimersByTimeAsync(10);
 
+      // Assert
       await expect(result).rejects.toBeInstanceOf(TimeoutError);
       expect(resetAuthorizationDataSpy).not.toHaveBeenCalled();
       expect(stopPeriodicTokenCheckSpy).not.toHaveBeenCalled();
     });
 
     it('should stop the periodic token check in case of error', async () => {
+      // Arrange
       vi.spyOn(flowsService, 'processRefreshToken').mockReturnValue(
         throwError(() => new Error('error'))
       );
@@ -161,6 +174,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         .spyOn(intervalService, 'stopPeriodicTokenCheck')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       refreshSessionRefreshTokenService
         .refreshSessionWithRefreshTokens({ configId: 'configId1' }, [
           { configId: 'configId1' },
@@ -176,6 +190,7 @@ describe('RefreshSessionRefreshTokenService', () => {
 
     describe('cross-tab refresh token lock', () => {
       it('should not request a lock when useRefreshTokenLock is disabled', async () => {
+        // Arrange
         const requestSpy = vi
           .fn()
           .mockName('request')
@@ -191,6 +206,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(of({} as CallbackContext));
 
+        // Act
         await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: false },
@@ -198,11 +214,13 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(requestSpy).not.toHaveBeenCalled();
         expect(processSpy).toHaveBeenCalled();
       });
 
       it('should reuse the stored tokens and skips processRefreshToken when another tab already refreshed', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: {
             request: (_name: string, cb: () => Promise<unknown>) => cb(),
@@ -233,6 +251,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         const processSpy = vi
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(undefined as any);
+        // Act
         const callbackContext = await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -240,6 +259,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(processSpy).not.toHaveBeenCalled();
         expect(callbackContext.refreshToken).toBe('new-refresh-token');
         expect(callbackContext.existingIdToken).toBe('new-id-token');
@@ -260,6 +280,7 @@ describe('RefreshSessionRefreshTokenService', () => {
       });
 
       it('should reuse the stored tokens when no access token existed before the lock', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: {
             request: (_name: string, cb: () => Promise<unknown>) => cb(),
@@ -278,6 +299,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         const processSpy = vi
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(undefined as any);
+        // Act
         const callbackContext = await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -285,11 +307,13 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(processSpy).not.toHaveBeenCalled();
         expect(callbackContext.refreshToken).toBe('stored-refresh-token');
       });
 
       it('should still refresh inside the lock when no other tab refreshed while waiting', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: {
             request: (_name: string, cb: () => Promise<unknown>) => cb(),
@@ -303,6 +327,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(of({} as CallbackContext));
 
+        // Act
         await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -310,10 +335,12 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(processSpy).toHaveBeenCalled();
       });
 
       it('should still refresh inside the lock when another tab refreshed but the stored tokens are no longer valid', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: {
             request: (_name: string, cb: () => Promise<unknown>) => cb(),
@@ -330,6 +357,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(of({} as CallbackContext));
 
+        // Act
         await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -337,10 +365,12 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(processSpy).toHaveBeenCalled();
       });
 
       it('should request the lock with a per-config name when useRefreshTokenLock is enabled', async () => {
+        // Arrange
         const requestSpy = vi
           .fn()
           .mockName('request')
@@ -356,6 +386,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(of({} as CallbackContext));
 
+        // Act
         await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -363,6 +394,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(requestSpy).toHaveBeenCalledTimes(1);
 
         expect(requestSpy).toHaveBeenCalledWith(
@@ -373,6 +405,7 @@ describe('RefreshSessionRefreshTokenService', () => {
       });
 
       it('should still refresh when useRefreshTokenLock is enabled but the Web Locks API is unavailable', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: undefined,
           configurable: true,
@@ -381,6 +414,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .spyOn(flowsService, 'processRefreshToken')
           .mockReturnValue(of({} as CallbackContext));
 
+        // Act
         await firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             { configId: 'configId1', useRefreshTokenLock: true },
@@ -388,10 +422,12 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         );
 
+        // Assert
         expect(processSpy).toHaveBeenCalled();
       });
 
       it('should reset authorization data in case of error inside the lock', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: {
             request: (_name: string, cb: () => Promise<unknown>) => cb(),
@@ -405,6 +441,7 @@ describe('RefreshSessionRefreshTokenService', () => {
           .spyOn(resetAuthDataService, 'resetAuthorizationData')
           .mockReturnValue(undefined);
 
+        // Act & Assert
         await expect(
           firstValueFrom(
             refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
@@ -414,10 +451,12 @@ describe('RefreshSessionRefreshTokenService', () => {
           )
         ).rejects.toThrow();
 
+        // Assert
         expect(resetAuthorizationDataSpy).toHaveBeenCalled();
       });
 
       it('should preserve authorization data when the refresh exceeds silentRenewTimeoutInSeconds inside the lock', async () => {
+        // Arrange
         Object.defineProperty(navigator, 'locks', {
           value: {
             request: (_name: string, cb: () => Promise<unknown>) => cb(),
@@ -428,6 +467,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         const resetAuthorizationDataSpy = vi
           .spyOn(resetAuthDataService, 'resetAuthorizationData')
           .mockReturnValue(undefined);
+        // Act
         const result = firstValueFrom(
           refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
             {
@@ -442,6 +482,7 @@ describe('RefreshSessionRefreshTokenService', () => {
         result.catch(() => undefined);
         await vi.advanceTimersByTimeAsync(10);
 
+        // Assert
         await expect(result).rejects.toBeInstanceOf(TimeoutError);
 
         expect(resetAuthorizationDataSpy).not.toHaveBeenCalled();

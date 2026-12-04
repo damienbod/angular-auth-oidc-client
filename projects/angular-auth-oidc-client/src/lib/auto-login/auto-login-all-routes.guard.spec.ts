@@ -59,11 +59,13 @@ describe(`AutoLoginAllRoutesGuard`, () => {
     });
 
     it('should create', () => {
+      // Assert
       expect(guard).toBeTruthy();
     });
 
     describe('canActivate', () => {
       it('should save current route and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: false } as LoginResponse)
         );
@@ -76,6 +78,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const canActivate$ = guard.canActivate(
           {} as ActivatedRouteSnapshot,
           {
@@ -84,6 +87,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         ) as Observable<boolean>;
         const result = await firstValueFrom(canActivate$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -97,6 +101,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: true } as LoginResponse)
         );
@@ -109,6 +114,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const canActivate$ = guard.canActivate(
           {} as ActivatedRouteSnapshot,
           {
@@ -117,6 +123,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         ) as Observable<boolean>;
         const result = await firstValueFrom(canActivate$);
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();
@@ -130,6 +137,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
 
     describe('canActivateChild', () => {
       it('should save current route and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: false } as LoginResponse)
         );
@@ -142,6 +150,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const canActivateChild$ = guard.canActivateChild(
           {} as ActivatedRouteSnapshot,
           {
@@ -150,6 +159,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         ) as Observable<boolean>;
         const result = await firstValueFrom(canActivateChild$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -163,6 +173,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: true } as LoginResponse)
         );
@@ -175,6 +186,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const canActivateChild$ = guard.canActivateChild(
           {} as ActivatedRouteSnapshot,
           {
@@ -183,6 +195,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         ) as Observable<boolean>;
         const result = await firstValueFrom(canActivateChild$);
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();
@@ -196,6 +209,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
 
     describe('canLoad', () => {
       it('should save current route (empty) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: false } as LoginResponse)
         );
@@ -208,9 +222,11 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const canLoad$ = guard.canLoad();
         const result = await firstValueFrom(canLoad$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -224,6 +240,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
       });
 
       it('should save current route (with router extractedUrl) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: false } as LoginResponse)
         );
@@ -249,9 +266,11 @@ describe(`AutoLoginAllRoutesGuard`, () => {
           abort: () => void 0,
         });
 
+        // Act
         const canLoad$ = guard.canLoad();
         const result = await firstValueFrom(canLoad$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -265,6 +284,7 @@ describe(`AutoLoginAllRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(checkAuthService, 'checkAuth').mockReturnValue(
           of({ isAuthenticated: true } as LoginResponse)
         );
@@ -277,9 +297,11 @@ describe(`AutoLoginAllRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const canLoad$ = guard.canLoad() as Observable<boolean>;
         const result = await firstValueFrom(canLoad$);
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();

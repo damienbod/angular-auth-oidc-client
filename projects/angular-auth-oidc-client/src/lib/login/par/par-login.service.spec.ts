@@ -57,11 +57,13 @@ describe('ParLoginService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('loginPar', () => {
     it('should do nothing if it has an invalid response type', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -74,13 +76,16 @@ describe('ParLoginService', () => {
         'queryAndStoreAuthWellKnownEndPoints'
       );
 
+      // Act
       service.loginPar({});
 
+      // Assert
       expect(loggerSpy).toHaveBeenCalled();
       expect(queryAndStoreAuthWellKnownEndPointsSpy).not.toHaveBeenCalled();
     });
 
     it('should call parService.postParRequest without custom params when no custom params are passed', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -95,15 +100,18 @@ describe('ParLoginService', () => {
         .spyOn(parService, 'postParRequest')
         .mockReturnValue(of({ requestUri: 'requestUri' } as ParResponse));
 
+      // Act
       service.loginPar({
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
       });
 
+      // Assert
       expect(spy).toHaveBeenCalled();
     });
 
     it('should call parService.postParRequest with custom params when custom params are passed', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -122,10 +130,12 @@ describe('ParLoginService', () => {
         .spyOn(parService, 'postParRequest')
         .mockReturnValue(of({ requestUri: 'requestUri' } as ParResponse));
 
+      // Act
       service.loginPar(config, {
         customParams: { some: 'thing' },
       });
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith(config, {
@@ -134,6 +144,7 @@ describe('ParLoginService', () => {
     });
 
     it('should return undefined and log error when no url could be created', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -156,12 +167,15 @@ describe('ParLoginService', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
+      // Act
       service.loginPar(config);
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
     });
 
     it('should log the error and not redirect when the PAR request fails', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -184,6 +198,7 @@ describe('ParLoginService', () => {
         .mockReturnValue(undefined);
       const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
 
+      // Act & Assert
       expect(() => service.loginPar(config)).not.toThrow();
 
       expect(logErrorSpy).toHaveBeenCalledExactlyOnceWith(
@@ -195,6 +210,7 @@ describe('ParLoginService', () => {
     });
 
     it('should call redirect service redirectTo when url could be created', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -220,14 +236,17 @@ describe('ParLoginService', () => {
         .spyOn(redirectService, 'redirectTo')
         .mockReturnValue(undefined);
 
+      // Act
       service.loginPar(config, authOptions);
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith('some-par-url');
     });
 
     it('should call urlHandler when URL is passed', () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -256,8 +275,10 @@ describe('ParLoginService', () => {
         spy(url);
       };
 
+      // Act
       service.loginPar(config, { urlHandler });
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith('some-par-url');
@@ -267,6 +288,7 @@ describe('ParLoginService', () => {
 
   describe('loginWithPopUpPar', () => {
     it('should do nothing if it has an invalid response type', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -277,6 +299,7 @@ describe('ParLoginService', () => {
       const config = {};
       const allConfigs = [config];
 
+      // Act & Assert
       try {
         await firstValueFrom(service.loginWithPopUpPar(config, allConfigs));
         expect.fail('expected an error');
@@ -287,6 +310,7 @@ describe('ParLoginService', () => {
     });
 
     it('should call parService.postParRequest without custom params when no custom params are passed', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -306,6 +330,7 @@ describe('ParLoginService', () => {
         .spyOn(parService, 'postParRequest')
         .mockReturnValue(of({ requestUri: 'requestUri' } as ParResponse));
 
+      // Act & Assert
       try {
         await firstValueFrom(service.loginWithPopUpPar(config, allConfigs));
         expect.fail('expected an error');
@@ -318,6 +343,7 @@ describe('ParLoginService', () => {
     });
 
     it('should call parService.postParRequest with custom params when custom params are passed', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -337,6 +363,7 @@ describe('ParLoginService', () => {
         .spyOn(parService, 'postParRequest')
         .mockReturnValue(of({ requestUri: 'requestUri' } as ParResponse));
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.loginWithPopUpPar(config, allConfigs, {
@@ -356,6 +383,7 @@ describe('ParLoginService', () => {
     });
 
     it('should return undefined and log error when no URL could be created', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -379,6 +407,7 @@ describe('ParLoginService', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.loginWithPopUpPar(config, allConfigs, {
@@ -395,6 +424,7 @@ describe('ParLoginService', () => {
     });
 
     it('should call popupService openPopUp when URL could be created', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -426,13 +456,16 @@ describe('ParLoginService', () => {
         .spyOn(popupService, 'openPopUp')
         .mockReturnValue(undefined);
 
+      // Act
       await firstValueFrom(service.loginWithPopUpPar(config, allConfigs));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-par-url', undefined, config);
     });
 
     it('should return correct properties if URL is received', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -474,10 +507,12 @@ describe('ParLoginService', () => {
 
       vi.spyOn(popupService, 'result$', 'get').mockReturnValue(of(popupResult));
 
+      // Act
       const result = await firstValueFrom(
         service.loginWithPopUpPar(config, allConfigs)
       );
 
+      // Assert
       expect(checkAuthSpy).toHaveBeenCalledTimes(1);
       expect(checkAuthSpy).toHaveBeenCalledWith(config, allConfigs, 'someUrl');
 
@@ -491,6 +526,7 @@ describe('ParLoginService', () => {
     });
 
     it('should return correct properties if popup was closed by user', async () => {
+      // Arrange
       vi.spyOn(
         responseTypeValidationService,
         'hasConfigValidResponseType'
@@ -521,10 +557,12 @@ describe('ParLoginService', () => {
 
       vi.spyOn(popupService, 'result$', 'get').mockReturnValue(of(popupResult));
 
+      // Act
       const result = await firstValueFrom(
         service.loginWithPopUpPar(config, allConfigs)
       );
 
+      // Assert
       expect(checkAuthSpy).not.toHaveBeenCalled();
       expect(result).toEqual({
         isAuthenticated: false,

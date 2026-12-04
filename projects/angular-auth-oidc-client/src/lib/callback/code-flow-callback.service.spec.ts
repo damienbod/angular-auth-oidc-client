@@ -38,11 +38,13 @@ describe('CodeFlowCallbackService ', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(codeFlowCallbackService).toBeTruthy();
   });
 
   describe('authenticatedCallbackWithCode', () => {
     it('should call flowsService.processCodeFlowCallback with correct url', () => {
+      // Arrange
       const spy = vi
         .spyOn(flowsService, 'processCodeFlowCallback')
         .mockReturnValue(of({} as CallbackContext));
@@ -52,16 +54,20 @@ describe('CodeFlowCallbackService ', () => {
         triggerAuthorizationResultEvent: true,
       };
 
+      // Act
       codeFlowCallbackService.authenticatedCallbackWithCode(
         'some-url1',
         config,
         [config]
       );
+
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-url1', config, [config]);
     });
 
     it('should only call resetCodeFlowInProgress if triggerAuthorizationResultEvent is true and isRenewProcess is true', async () => {
+      // Arrange
       const callbackContext = {
         code: '',
         refreshToken: '',
@@ -87,6 +93,7 @@ describe('CodeFlowCallbackService ', () => {
         triggerAuthorizationResultEvent: true,
       };
 
+      // Act
       await firstValueFrom(
         codeFlowCallbackService.authenticatedCallbackWithCode(
           'some-url2',
@@ -95,6 +102,7 @@ describe('CodeFlowCallbackService ', () => {
         )
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-url2', config, [config]);
       expect(routerSpy).not.toHaveBeenCalled();
@@ -102,6 +110,7 @@ describe('CodeFlowCallbackService ', () => {
     });
 
     it('should call router and resetCodeFlowInProgress if triggerAuthorizationResultEvent is false and isRenewProcess is false', async () => {
+      // Arrange
       const callbackContext = {
         code: '',
         refreshToken: '',
@@ -128,6 +137,7 @@ describe('CodeFlowCallbackService ', () => {
         postLoginRoute: 'postLoginRoute',
       };
 
+      // Act
       await firstValueFrom(
         codeFlowCallbackService.authenticatedCallbackWithCode(
           'some-url3',
@@ -136,6 +146,7 @@ describe('CodeFlowCallbackService ', () => {
         )
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-url3', config, [config]);
       expect(routerSpy).toHaveBeenCalledTimes(1);
@@ -144,6 +155,7 @@ describe('CodeFlowCallbackService ', () => {
     });
 
     it('should reset silent renew, reset code flow in progress and stop the periodic token check in case of error', async () => {
+      // Arrange
       vi.spyOn(flowsService, 'processCodeFlowCallback').mockReturnValue(
         throwError(() => new Error('error'))
       );
@@ -162,6 +174,7 @@ describe('CodeFlowCallbackService ', () => {
         postLoginRoute: 'postLoginRoute',
       };
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           codeFlowCallbackService.authenticatedCallbackWithCode(
@@ -178,6 +191,7 @@ describe('CodeFlowCallbackService ', () => {
 
     it(`should navigate to unauthorizedRoute in case of error and  in case of error and
             triggerAuthorizationResultEvent is false`, async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(false);
       vi.spyOn(flowsService, 'processCodeFlowCallback').mockReturnValue(
         throwError(() => new Error('error'))
@@ -197,6 +211,7 @@ describe('CodeFlowCallbackService ', () => {
         unauthorizedRoute: 'unauthorizedRoute',
       };
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           codeFlowCallbackService.authenticatedCallbackWithCode(

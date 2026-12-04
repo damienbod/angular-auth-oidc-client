@@ -34,11 +34,13 @@ describe('AuthWellKnownService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('getAuthWellKnownEndPoints', () => {
     it('should throw an error from getAuthWellKnownEndPoints if no config is provided', async () => {
+      // Act & Assert
       try {
         await firstValueFrom(service.queryAndStoreAuthWellKnownEndPoints(null));
         expect.fail('expected an error');
@@ -52,6 +54,7 @@ describe('AuthWellKnownService', () => {
     });
 
     it('should always call the data service from getAuthWellKnownEndPoints', async () => {
+      // Arrange
       const dataServiceSpy = vi
         .spyOn(dataService, 'getWellKnownEndPointsForConfig')
         .mockReturnValue(of({ issuer: 'anything' }));
@@ -66,16 +69,19 @@ describe('AuthWellKnownService', () => {
         }
       );
 
+      // Act
       const result = await firstValueFrom(
         service.queryAndStoreAuthWellKnownEndPoints({ configId: 'configId1' })
       );
 
+      // Assert
       expect(storagePersistenceService.read).not.toHaveBeenCalled();
       expect(dataServiceSpy).toHaveBeenCalled();
       expect(result).toEqual({ issuer: 'anything' });
     });
 
     it('should store the result of getAuthWellKnownEndPoints if an http call is made', async () => {
+      // Arrange
       const dataServiceSpy = vi
         .spyOn(dataService, 'getWellKnownEndPointsForConfig')
         .mockReturnValue(of({ issuer: 'anything' }));
@@ -92,16 +98,19 @@ describe('AuthWellKnownService', () => {
       const storeSpy = vi
         .spyOn(service, 'storeWellKnownEndpoints')
         .mockReturnValue(undefined);
+      // Act
       const result = await firstValueFrom(
         service.queryAndStoreAuthWellKnownEndPoints({ configId: 'configId1' })
       );
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalled();
       expect(storeSpy).toHaveBeenCalled();
       expect(result).toEqual({ issuer: 'anything' });
     });
 
     it('should throw `ConfigLoadingFailed` event when error happens from http', async () => {
+      // Arrange
       const httpError = new HttpErrorResponse({
         status: 404,
         statusText: 'Not Found',
@@ -114,6 +123,7 @@ describe('AuthWellKnownService', () => {
         .spyOn(publicEventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.queryAndStoreAuthWellKnownEndPoints({ configId: 'configId1' })

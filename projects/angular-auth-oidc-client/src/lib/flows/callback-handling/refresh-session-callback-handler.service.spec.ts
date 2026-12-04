@@ -27,11 +27,13 @@ describe('RefreshSessionCallbackHandlerService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('refreshSessionWithRefreshTokens', () => {
     it('should return callbackContext if all params are good', async () => {
+      // Arrange
       vi.spyOn(authStateService, 'getRefreshToken').mockReturnValue(
         'henlo-furiend'
       );
@@ -48,17 +50,21 @@ describe('RefreshSessionCallbackHandlerService', () => {
         validationResult: null,
         existingIdToken: 'henlo-legger',
       } as CallbackContext;
+      // Act
       const callbackContext = await firstValueFrom(
         service.refreshSessionWithRefreshTokens({ configId: 'configId1' })
       );
 
+      // Assert
       expect(callbackContext).toEqual(expectedCallbackContext);
     });
 
     it('should throw error if no refresh token is given', async () => {
+      // Arrange
       vi.spyOn(authStateService, 'getRefreshToken').mockReturnValue('');
       vi.spyOn(authStateService, 'getIdToken').mockReturnValue('henlo-legger');
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.refreshSessionWithRefreshTokens({ configId: 'configId1' })

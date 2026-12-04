@@ -21,19 +21,24 @@ describe('AuthModule', () => {
     });
 
     it('should create', () => {
+      // Assert
       expect(AuthModule).toBeDefined();
       expect(AuthModule.forRoot({})).toBeDefined();
     });
 
     it('should provide config', () => {
+      // Act
       const config = TestBed.inject(PASSED_CONFIG);
 
+      // Assert
       expect(config).toEqual({ config: { authority: 'something' } });
     });
 
     it('should create StsConfigStaticLoader if config is passed', () => {
+      // Act
       const configLoader = TestBed.inject(StsConfigLoader);
 
+      // Assert
       expect(configLoader instanceof StsConfigStaticLoader).toBe(true);
     });
   });
@@ -54,8 +59,10 @@ describe('AuthModule', () => {
     });
 
     it('should use the passed StsConfigHttpLoader if a loader is passed', () => {
+      // Act
       const configLoader = TestBed.inject(StsConfigLoader);
 
+      // Assert
       expect(configLoader instanceof StsConfigHttpLoader).toBe(true);
     });
   });

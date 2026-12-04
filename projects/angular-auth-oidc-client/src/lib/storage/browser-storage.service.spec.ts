@@ -36,62 +36,81 @@ describe('BrowserStorageService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('read', () => {
     it('should return null if configId is missing', () => {
+      // Arrange
       const config = { configId: '' };
 
+      // Act & Assert
       expect(service.read('anything', config)).toBeNull();
     });
 
     it('should return null if there is no storage', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.stubGlobal('Storage', undefined);
 
+      // Act & Assert
       expect(service.read('anything', config)).toBeNull();
     });
 
     it('should return null if getItem returns null', () => {
+      // Arrange
       const config = { configId: 'configId1' };
+      // Act
       const result = service.read('anything', config);
 
+      // Assert
       expect(result).toBeNull();
     });
 
     it('should return the item if getItem returns an item', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const returnValue = `{ "name":"John", "age":30, "city":"New York"}`;
 
       vi.spyOn(abstractSecurityStorage, 'read').mockReturnValue(returnValue);
+
+      // Act
       const result = service.read('anything', config);
 
+      // Assert
       expect(result).toEqual(JSON.parse(returnValue));
     });
   });
 
   describe('write', () => {
     it('should return false if configId is missing', () => {
+      // Arrange
       const config = { configId: '' };
 
+      // Act & Assert
       expect(service.write('anyvalue', config)).toBe(false);
     });
 
     it('should return false if there is no storage', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.stubGlobal('Storage', undefined);
 
+      // Act & Assert
       expect(service.write('anyvalue', config)).toBe(false);
     });
 
     it('should write object correctly with configId', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const writeSpy = vi.spyOn(abstractSecurityStorage, 'write');
+      // Act
       const result = service.write({ anyKey: 'anyvalue' }, config);
 
+      // Assert
       expect(result).toBe(true);
       expect(writeSpy).toHaveBeenCalledTimes(1);
       expect(writeSpy).toHaveBeenCalledWith(
@@ -101,11 +120,14 @@ describe('BrowserStorageService', () => {
     });
 
     it('should write null if item is falsy', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const writeSpy = vi.spyOn(abstractSecurityStorage, 'write');
       const somethingFalsy = '';
+      // Act
       const result = service.write(somethingFalsy, config);
 
+      // Assert
       expect(result).toBe(true);
       expect(writeSpy).toHaveBeenCalledTimes(1);
       expect(writeSpy).toHaveBeenCalledWith('configId1', JSON.stringify(null));
@@ -114,23 +136,31 @@ describe('BrowserStorageService', () => {
 
   describe('remove', () => {
     it('should return false if there is no storage', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.stubGlobal('Storage', undefined);
+
+      // Act & Assert
       expect(service.remove('anything', config)).toBe(false);
     });
 
     it('should return false if configId is missing', () => {
+      // Arrange
       const config = { configId: '' };
 
+      // Act & Assert
       expect(service.remove('anyKey', config)).toBe(false);
     });
 
     it('should remove the entire config blob for the configId', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const removeSpy = vi.spyOn(abstractSecurityStorage, 'remove');
+      // Act
       const result = service.remove('anyKey', config);
 
+      // Assert
       expect(result).toBe(true);
       expect(removeSpy).toHaveBeenCalledTimes(1);
       expect(removeSpy).toHaveBeenCalledWith('configId1');
@@ -139,23 +169,30 @@ describe('BrowserStorageService', () => {
 
   describe('clear', () => {
     it('should return false if there is no storage', () => {
+      // Arrange
       vi.stubGlobal('Storage', undefined);
       const config = { configId: 'configId1' };
 
+      // Act & Assert
       expect(service.clear(config)).toBe(false);
     });
 
     it('should return false if configId is missing', () => {
+      // Arrange
       const config = { configId: '' };
 
+      // Act & Assert
       expect(service.clear(config)).toBe(false);
     });
 
     it('should remove only the config blob for the specified configId', () => {
+      // Arrange
       const removeSpy = vi.spyOn(abstractSecurityStorage, 'remove');
       const config = { configId: 'configId1' };
+      // Act
       const result = service.clear(config);
 
+      // Assert
       expect(result).toBe(true);
       expect(removeSpy).toHaveBeenCalledTimes(1);
       expect(removeSpy).toHaveBeenCalledWith('configId1');
@@ -164,13 +201,16 @@ describe('BrowserStorageService', () => {
 
   describe('multi-config isolation', () => {
     it('should only remove the specified config on clear, not other configs', () => {
+      // Arrange
       const config1 = { configId: 'configId1' };
       const removeSpy = vi
         .spyOn(abstractSecurityStorage, 'remove')
         .mockReturnValue(undefined);
 
+      // Act
       service.clear(config1);
 
+      // Assert
       expect(removeSpy).toHaveBeenCalledTimes(1);
 
       expect(removeSpy).toHaveBeenCalledWith('configId1');
@@ -178,13 +218,16 @@ describe('BrowserStorageService', () => {
     });
 
     it('should only remove the specified config blob on remove, not other configs', () => {
+      // Arrange
       const config1 = { configId: 'configId1' };
       const removeSpy = vi
         .spyOn(abstractSecurityStorage, 'remove')
         .mockReturnValue(undefined);
 
+      // Act
       service.remove('anyKey', config1);
 
+      // Assert
       expect(removeSpy).toHaveBeenCalledTimes(1);
 
       expect(removeSpy).toHaveBeenCalledWith('configId1');
@@ -194,6 +237,7 @@ describe('BrowserStorageService', () => {
 
   describe('storage scope safety', () => {
     it('should not clear the whole security storage on clear', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const clearSpy = vi
         .spyOn(abstractSecurityStorage, 'clear')
@@ -202,8 +246,10 @@ describe('BrowserStorageService', () => {
         .spyOn(abstractSecurityStorage, 'remove')
         .mockReturnValue(undefined);
 
+      // Act
       service.clear(config);
 
+      // Assert
       // Should use remove(configId), NOT clear()
       // This ensures other configs and consumer app data remain intact
       expect(clearSpy).not.toHaveBeenCalled();
@@ -212,6 +258,7 @@ describe('BrowserStorageService', () => {
     });
 
     it('should not clear the whole security storage on remove', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const clearSpy = vi
         .spyOn(abstractSecurityStorage, 'clear')
@@ -220,8 +267,10 @@ describe('BrowserStorageService', () => {
         .spyOn(abstractSecurityStorage, 'remove')
         .mockReturnValue(undefined);
 
+      // Act
       service.remove('anyKey', config);
 
+      // Assert
       // Should use remove(configId), NOT clear()
       // This ensures other configs and consumer app data remain intact
       expect(clearSpy).not.toHaveBeenCalled();

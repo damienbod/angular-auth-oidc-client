@@ -111,11 +111,13 @@ describe('PeriodicallyTokenCheckService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(periodicallyTokenCheckService).toBeTruthy();
   });
 
   describe('startTokenValidationPeriodically', () => {
     it('should reset silent renew on interval when the current flow is CodeFlowWithRefreshTokens', async () => {
+      // Arrange
       const configs = [
         { silentRenew: true, configId: 'configId1', tokenRefreshInSeconds: 1 },
       ];
@@ -136,6 +138,7 @@ describe('PeriodicallyTokenCheckService', () => {
         of(configs[0])
       );
 
+      // Act
       periodicallyTokenCheckService.startTokenValidationPeriodically(
         configs,
         configs[0]
@@ -145,11 +148,14 @@ describe('PeriodicallyTokenCheckService', () => {
 
       intervalService.runTokenValidationRunning?.unsubscribe();
       intervalService.runTokenValidationRunning = null;
+
+      // Assert
       expect(isCurrentFlowCodeFlowWithRefreshTokensSpy).toHaveBeenCalled();
       expect(resetSilentRenewRunningSpy).toHaveBeenCalled();
     });
 
     it('should reset silent renew on interval in case of error when the current flow is CodeFlowWithRefreshTokens', async () => {
+      // Arrange
       const configs = [
         { silentRenew: true, configId: 'configId1', tokenRefreshInSeconds: 1 },
       ];
@@ -174,6 +180,7 @@ describe('PeriodicallyTokenCheckService', () => {
         of(configs[0])
       );
 
+      // Act
       periodicallyTokenCheckService.startTokenValidationPeriodically(
         configs,
         configs[0]
@@ -181,6 +188,7 @@ describe('PeriodicallyTokenCheckService', () => {
 
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(logErrorSpy).toHaveBeenCalledWith(
         configs[0],
         'silent renew failed!',
@@ -191,6 +199,7 @@ describe('PeriodicallyTokenCheckService', () => {
     });
 
     it('should fire a silent renew failed event with data on interval in case of an error', async () => {
+      // Arrange
       const configs = [
         { silentRenew: true, configId: 'configId1', tokenRefreshInSeconds: 1 },
       ];
@@ -215,6 +224,7 @@ describe('PeriodicallyTokenCheckService', () => {
         of(configs[0])
       );
 
+      // Act
       periodicallyTokenCheckService.startTokenValidationPeriodically(
         configs,
         configs[0]
@@ -222,6 +232,7 @@ describe('PeriodicallyTokenCheckService', () => {
 
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(vi.mocked(publicEventsServiceSpy).mock.calls).toEqual([
         [EventTypes.SilentRenewStarted],
         [EventTypes.SilentRenewFailed, new Error('error')],
@@ -229,6 +240,7 @@ describe('PeriodicallyTokenCheckService', () => {
     });
 
     it('should call resetAuthorizationData and return if no silent renew is configured', async () => {
+      // Arrange
       const configs = [
         { silentRenew: true, configId: 'configId1', tokenRefreshInSeconds: 1 },
       ];
@@ -251,6 +263,7 @@ describe('PeriodicallyTokenCheckService', () => {
         .spyOn(resetAuthDataService, 'resetAuthorizationData')
         .mockReturnValue(undefined);
 
+      // Act
       periodicallyTokenCheckService.startTokenValidationPeriodically(
         configs,
         configs[0]
@@ -259,6 +272,7 @@ describe('PeriodicallyTokenCheckService', () => {
       intervalService.runTokenValidationRunning?.unsubscribe();
       intervalService.runTokenValidationRunning = null;
 
+      // Assert
       expect(resetAuthorizationDataSpy).toHaveBeenCalledTimes(1);
       expect(resetAuthorizationDataSpy).toHaveBeenCalledTimes(1);
       expect(resetAuthorizationDataSpy).toHaveBeenCalledWith(
@@ -268,6 +282,7 @@ describe('PeriodicallyTokenCheckService', () => {
     });
 
     it('should call refreshSessionWithRefreshTokens if current flow is Code flow with refresh tokens', async () => {
+      // Arrange
       vi.spyOn(
         flowHelper,
         'isCurrentFlowCodeFlowWithRefreshTokens'
@@ -288,6 +303,7 @@ describe('PeriodicallyTokenCheckService', () => {
         )
         .mockReturnValue(of({} as CallbackContext));
 
+      // Act
       periodicallyTokenCheckService.startTokenValidationPeriodically(
         configs,
         configs[0]
@@ -297,6 +313,8 @@ describe('PeriodicallyTokenCheckService', () => {
 
       intervalService.runTokenValidationRunning?.unsubscribe();
       intervalService.runTokenValidationRunning = null;
+
+      // Assert
       expect(refreshSessionWithRefreshTokensSpy).toHaveBeenCalled();
     });
   });

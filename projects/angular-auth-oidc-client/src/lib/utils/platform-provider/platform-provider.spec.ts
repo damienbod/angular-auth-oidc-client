@@ -5,6 +5,7 @@ import { PlatformProvider } from './platform.provider';
 
 describe('PlatformProvider Tests', () => {
   it('should create', () => {
+    // Arrange
     TestBed.configureTestingModule({
       providers: [
         PlatformProvider,
@@ -12,12 +13,15 @@ describe('PlatformProvider Tests', () => {
       ],
     });
 
+    // Act
     const service = TestBed.inject(PlatformProvider);
 
+    // Assert
     expect(service).toBeTruthy();
   });
 
   it('should report isBrowser as true if isPlatformBrowser is true', () => {
+    // Arrange
     TestBed.configureTestingModule({
       providers: [
         PlatformProvider,
@@ -27,10 +31,12 @@ describe('PlatformProvider Tests', () => {
 
     const service = TestBed.inject(PlatformProvider);
 
+    // Act & Assert
     expect(service.isBrowser()).toBe(true);
   });
 
   it('should report isBrowser as false if isPlatformBrowser is false', () => {
+    // Arrange
     TestBed.configureTestingModule({
       providers: [
         PlatformProvider,
@@ -40,6 +46,7 @@ describe('PlatformProvider Tests', () => {
 
     const service = TestBed.inject(PlatformProvider);
 
+    // Act & Assert
     expect(service.isBrowser()).toBe(false);
   });
 });
