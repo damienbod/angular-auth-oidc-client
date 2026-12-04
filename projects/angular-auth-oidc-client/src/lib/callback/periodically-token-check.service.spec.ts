@@ -237,7 +237,7 @@ describe('PeriodicallyTokenCheckService', () => {
 
       const configSpy = vi
         .spyOn(configurationService, 'getOpenIDConfiguration')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(of(null));
       const configWithoutSilentRenew = {
         silentRenew: false,
         configId: 'configId1',

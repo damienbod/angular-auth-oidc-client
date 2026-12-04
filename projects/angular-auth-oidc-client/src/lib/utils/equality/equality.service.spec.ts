@@ -149,17 +149,24 @@ describe('EqualityService Tests', () => {
   });
 
   describe('isStringEqualOrNonOrderedArrayEqual', () => {
-    const testCases = [
+    type EqualityInput = string | string[];
+    // null is not a valid input type but must be handled at runtime
+    const nullInput = null as unknown as EqualityInput;
+    const testCases: {
+      input1: EqualityInput;
+      input2: EqualityInput;
+      expected: boolean;
+    }[] = [
       // first value null/undefined is invalid
       {
-        input1: null as any,
+        input1: nullInput,
         input2: 'value1',
         expected: false,
       },
       // second value null/undefined is invalid
       {
         input1: 'value1',
-        input2: null as any,
+        input2: nullInput,
         expected: false,
       },
       {
@@ -181,54 +188,54 @@ describe('EqualityService Tests', () => {
       // old "x" (string) , [x] new invalid
       {
         input1: 'value1',
-        input2: ['value2'] as any[],
+        input2: ['value2'],
         expected: false,
       },
       // old [x], new "x" (string) invalid
       {
-        input1: ['value2'] as any[],
+        input1: ['value2'],
         input2: 'value1',
         expected: false,
       },
       {
-        input1: ['value1'] as any[],
-        input2: ['value2'] as any[],
+        input1: ['value1'],
+        input2: ['value2'],
         expected: false,
       },
       // old [x,y,z], new [x,y] invalid
       // old [x], new [y,x] invalid
       {
-        input1: ['value1'] as any[],
-        input2: ['value1', 'value2'] as any[],
+        input1: ['value1'],
+        input2: ['value1', 'value2'],
         expected: false,
       },
       {
-        input1: ['value1', 'value2'] as any[],
-        input2: ['value1', 'value2'] as any[],
+        input1: ['value1', 'value2'],
+        input2: ['value1', 'value2'],
         expected: true,
       },
       // old [x,y], new [y,x] valid
       {
-        input1: ['value1', 'value2'] as any[],
-        input2: ['value2', 'value1'] as any[],
+        input1: ['value1', 'value2'],
+        input2: ['value2', 'value1'],
         expected: true,
       },
       // old [x,y,z], new [y,z,x] valid
       {
-        input1: ['x', 'y', 'z'] as any[],
-        input2: ['y', 'z', 'x'] as any[],
+        input1: ['x', 'y', 'z'],
+        input2: ['y', 'z', 'x'],
         expected: true,
       },
       // old [x,y], new [x,z] invalid (only partial overlap)
       {
-        input1: ['x', 'y'] as any[],
-        input2: ['x', 'z'] as any[],
+        input1: ['x', 'y'],
+        input2: ['x', 'z'],
         expected: false,
       },
       // old [x,y], new [x,x] invalid (duplicates)
       {
-        input1: ['x', 'y'] as any[],
-        input2: ['x', 'x'] as any[],
+        input1: ['x', 'y'],
+        input2: ['x', 'x'],
         expected: false,
       },
     ];

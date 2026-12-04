@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommonModule } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { EMPTY, firstValueFrom, of } from 'rxjs';
 import { mockProvider } from '../../test/auto-mock';
 import { StoragePersistenceService } from '../storage/storage-persistence.service';
 import { LoginResponse } from './login-response';
@@ -82,7 +82,7 @@ describe('LoginService', () => {
       const config = { usePushedAuthorisationRequests: false };
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const authOptions = { customParams: { custom: 'params' } };
 
       service.login(config, authOptions);
@@ -160,7 +160,7 @@ describe('LoginService', () => {
       const config = { usePushedAuthorisationRequests: false };
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const authOptions = { customParams: { custom: 'params' } };
 
       vi.spyOn(popUpLoginService, 'loginWithPopUpStandard').mockReturnValue(
@@ -187,10 +187,10 @@ describe('LoginService', () => {
       const config = null;
       const loginWithPopUpParSpy = vi
         .spyOn(parLoginService, 'loginWithPopUpPar')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(EMPTY);
       const loginWithPopUpStandardSpy = vi
         .spyOn(popUpLoginService, 'loginWithPopUpStandard')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(EMPTY);
       // act
       const fn = (): void => {
         service.loginWithPopUp(config, []);

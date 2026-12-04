@@ -21,9 +21,7 @@ describe('DefaultSessionStorageService', () => {
 
   describe('read', () => {
     it('should call sessionstorage.getItem', () => {
-      const spy = vi
-        .spyOn(Storage.prototype, 'getItem')
-        .mockReturnValue(undefined as any);
+      const spy = vi.spyOn(Storage.prototype, 'getItem').mockReturnValue(null);
 
       service.read('henlo');
 

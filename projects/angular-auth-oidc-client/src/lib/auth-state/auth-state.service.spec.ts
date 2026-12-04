@@ -323,7 +323,7 @@ describe('Auth State Service', () => {
     it('should store accessToken', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const authResult = {
         id_token: 'idtoken',
         access_token: 'accesstoken',
@@ -356,7 +356,7 @@ describe('Auth State Service', () => {
     it('should not crash and store accessToken when authResult is null', () => {
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
       const authResult = null;
 
       authStateService.setAuthorizationData(

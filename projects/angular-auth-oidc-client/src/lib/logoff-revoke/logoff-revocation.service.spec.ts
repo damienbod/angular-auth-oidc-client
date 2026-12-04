@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { EMPTY, firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { mockProvider } from '../../test/auto-mock';
 import { createRetriableStream } from '../../test/create-retriable-stream.helper';
 import { DataService } from '../api/data.service';
@@ -117,7 +117,7 @@ describe('Logout and Revoke Service', () => {
       const paramToken = 'passedTokenAsParam';
       const revocationSpy = vi
         .spyOn(urlService, 'createRevocationEndpointBodyAccessToken')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(null);
       const config = { configId: 'configId1' };
 
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
@@ -139,7 +139,7 @@ describe('Logout and Revoke Service', () => {
       );
       const revocationSpy = vi
         .spyOn(urlService, 'createRevocationEndpointBodyAccessToken')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(null);
 
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
       const config = { configId: 'configId1' };
@@ -162,7 +162,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyAccessToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
       const config = { configId: 'configId1' };
       // Act
@@ -182,7 +182,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyAccessToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
@@ -207,7 +207,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyAccessToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -234,7 +234,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyAccessToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
@@ -265,7 +265,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyAccessToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
@@ -297,7 +297,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyAccessToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -351,7 +351,7 @@ describe('Logout and Revoke Service', () => {
       const paramToken = 'passedTokenAsParam';
       const revocationSpy = vi
         .spyOn(urlService, 'createRevocationEndpointBodyRefreshToken')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(null);
 
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
       const config = { configId: 'configId1' };
@@ -374,7 +374,7 @@ describe('Logout and Revoke Service', () => {
       const config = { configId: 'configId1' };
       const revocationSpy = vi
         .spyOn(urlService, 'createRevocationEndpointBodyRefreshToken')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(null);
 
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
       // Act
@@ -395,7 +395,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyRefreshToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       vi.spyOn(dataService, 'post').mockReturnValue(of(null));
       const config = { configId: 'configId1' };
       // Act
@@ -415,7 +415,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyRefreshToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
@@ -440,7 +440,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyRefreshToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -467,7 +467,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyRefreshToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
@@ -498,7 +498,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyRefreshToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
@@ -530,7 +530,7 @@ describe('Logout and Revoke Service', () => {
       vi.spyOn(
         urlService,
         'createRevocationEndpointBodyRefreshToken'
-      ).mockReturnValue(undefined as any);
+      ).mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
@@ -572,7 +572,7 @@ describe('Logout and Revoke Service', () => {
 
       const serverStateChangedSpy = vi
         .spyOn(checkSessionService, 'serverStateChanged')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(false);
       const config = { configId: 'configId1' };
       // Act
       const result$ = service.logoff(config, [config]);
@@ -1033,7 +1033,7 @@ describe('Logout and Revoke Service', () => {
       );
       const revokeRefreshTokenSpy = vi
         .spyOn(service, 'revokeRefreshToken')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(EMPTY);
       const revokeAccessTokenSpy = vi
         .spyOn(service, 'revokeAccessToken')
         .mockReturnValue(of({ any: 'thing' }));

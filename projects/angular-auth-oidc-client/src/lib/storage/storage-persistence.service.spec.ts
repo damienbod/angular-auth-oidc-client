@@ -49,9 +49,7 @@ describe('Storage Persistence Service', () => {
       const readSpy = vi
         .spyOn(securityStorage, 'read')
         .mockReturnValue(undefined);
-      const writeSpy = vi
-        .spyOn(securityStorage, 'write')
-        .mockReturnValue(undefined as any);
+      const writeSpy = vi.spyOn(securityStorage, 'write').mockReturnValue(true);
 
       service.write('authNonce', 'anyValue', config);
 
@@ -69,9 +67,7 @@ describe('Storage Persistence Service', () => {
       const readSpy = vi.spyOn(securityStorage, 'read').mockReturnValue({
         authNonce: 'anyValue',
       });
-      const writeSpy = vi
-        .spyOn(securityStorage, 'write')
-        .mockReturnValue(undefined as any);
+      const writeSpy = vi.spyOn(securityStorage, 'write').mockReturnValue(true);
 
       service.remove('authNonce', config);
 
@@ -85,9 +81,7 @@ describe('Storage Persistence Service', () => {
     it('should not crash when read with configId returns null', () => {
       const config = { configId: 'configId1' };
       const readSpy = vi.spyOn(securityStorage, 'read').mockReturnValue(null);
-      const writeSpy = vi
-        .spyOn(securityStorage, 'write')
-        .mockReturnValue(undefined as any);
+      const writeSpy = vi.spyOn(securityStorage, 'write').mockReturnValue(true);
 
       service.remove('authNonce', config);
 
@@ -101,9 +95,7 @@ describe('Storage Persistence Service', () => {
 
   describe('clear', () => {
     it('should call oidcSecurityStorage.clear()', () => {
-      const clearSpy = vi
-        .spyOn(securityStorage, 'clear')
-        .mockReturnValue(undefined as any);
+      const clearSpy = vi.spyOn(securityStorage, 'clear').mockReturnValue(true);
 
       service.clear({});
 
