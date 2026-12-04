@@ -49,15 +49,18 @@ describe('JwkWindowCryptoService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('importVerificationKey', () => {
     it('should return instance of CryptoKey when valid input is provided', async () => {
+      // Act
       const promises = keys.map((key) =>
         service.importVerificationKey(key, alg)
       );
 
+      // Assert
       await Promise.all(promises).then((values) => {
         values.forEach((value) => {
           expect(value).toBeInstanceOf(CryptoKey);
@@ -68,6 +71,7 @@ describe('JwkWindowCryptoService', () => {
 
   describe('verifyKey', () => {
     it('should return true when valid input is provided', async () => {
+      // Arrange
       const headerAndPayloadString =
         'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0';
       const signatureString =
@@ -76,6 +80,7 @@ describe('JwkWindowCryptoService', () => {
         loose: true,
       });
 
+      // Act & Assert
       await service
         .importVerificationKey(key3, alg)
         .then((c) =>

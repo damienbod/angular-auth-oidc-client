@@ -26,14 +26,18 @@ describe('provideAuth', () => {
     });
 
     it('should provide config', () => {
+      // Act
       const config = TestBed.inject(PASSED_CONFIG);
 
+      // Assert
       expect(config).toEqual({ config: { authority: 'something' } });
     });
 
     it('should create StsConfigStaticLoader if config is passed', () => {
+      // Act
       const configLoader = TestBed.inject(StsConfigLoader);
 
+      // Assert
       expect(configLoader instanceof StsConfigStaticLoader).toBe(true);
     });
   });
@@ -54,8 +58,10 @@ describe('provideAuth', () => {
     });
 
     it('should use the passed StsConfigHttpLoader if a loader is passed', () => {
+      // Act
       const configLoader = TestBed.inject(StsConfigLoader);
 
+      // Assert
       expect(configLoader instanceof StsConfigHttpLoader).toBe(true);
     });
   });
@@ -85,8 +91,10 @@ describe('provideAuth', () => {
     });
 
     it('should provide APP_INITIALIZER config', () => {
+      // Act
       const config = TestBed.inject(APP_INITIALIZER);
 
+      // Assert
       expect(
         config.length,
         'Expected an APP_INITIALIZER to be registered'

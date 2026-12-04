@@ -48,6 +48,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
     });
 
     it('should throw error if no tokenEndpoint is given', async () => {
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.refreshTokensRequestTokens({} as CallbackContext, {
@@ -58,6 +59,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
     });
 
     it('should call data service if all params are good', async () => {
+      // Arrange
       const postSpy = vi.spyOn(dataService, 'post').mockReturnValue(of({}));
 
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
@@ -70,12 +72,14 @@ describe('RefreshTokenCallbackHandlerService', () => {
         }
       );
 
+      // Act
       await firstValueFrom(
         service.refreshTokensRequestTokens({} as CallbackContext, {
           configId: 'configId1',
         })
       );
 
+      // Assert
       expect(postSpy).toHaveBeenCalledTimes(1);
       expect(postSpy).toHaveBeenCalledWith(
         'tokenEndpoint',
@@ -92,6 +96,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
     });
 
     it('should call data service with correct headers if all params are good', async () => {
+      // Arrange
       const postSpy = vi.spyOn(dataService, 'post').mockReturnValue(of({}));
 
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
@@ -104,12 +109,14 @@ describe('RefreshTokenCallbackHandlerService', () => {
         }
       );
 
+      // Act
       await firstValueFrom(
         service.refreshTokensRequestTokens({} as CallbackContext, {
           configId: 'configId1',
         })
       );
 
+      // Assert
       const httpHeaders = vi.mocked(postSpy).mock.lastCall![3] as HttpHeaders;
 
       expect(httpHeaders.has('Content-Type')).toBe(true);
@@ -119,6 +126,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
     });
 
     it('should return error in case of http error', async () => {
+      // Arrange
       vi.spyOn(dataService, 'post').mockReturnValue(
         throwError(() => HTTP_ERROR)
       );
@@ -134,6 +142,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
         }
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.refreshTokensRequestTokens({} as CallbackContext, config)
@@ -142,6 +151,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
     });
 
     it('should retry request in case of no connection http error and succeeds', async () => {
+      // Arrange
       const postSpy = vi.spyOn(dataService, 'post').mockReturnValue(
         createRetriableStream(
           throwError(() => CONNECTION_ERROR),
@@ -160,15 +170,18 @@ describe('RefreshTokenCallbackHandlerService', () => {
         }
       );
 
+      // Act
       const res = await firstValueFrom(
         service.refreshTokensRequestTokens({} as CallbackContext, config)
       );
 
+      // Assert
       expect(res).toBeTruthy();
       expect(postSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should retry request in case of no connection http error and fail because of http error afterwards', async () => {
+      // Arrange
       const postSpy = vi.spyOn(dataService, 'post').mockReturnValue(
         createRetriableStream(
           throwError(() => CONNECTION_ERROR),
@@ -187,6 +200,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
         }
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.refreshTokensRequestTokens({} as CallbackContext, config)

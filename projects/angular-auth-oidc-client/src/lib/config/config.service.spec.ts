@@ -55,39 +55,49 @@ describe('Configuration Service', () => {
   }
 
   it('should create', () => {
+    // Assert
     expect(configService).toBeTruthy();
   });
 
   describe('hasManyConfigs', () => {
     it('should return true if many configs are stored', async () => {
+      // Arrange
       await storeConfigs([
         { configId: 'configId1' },
         { configId: 'configId2' },
       ]);
 
+      // Act
       const result = configService.hasManyConfigs();
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return false if only one config is stored', async () => {
+      // Arrange
       await storeConfigs([{ configId: 'configId1' }]);
 
+      // Act
       const result = configService.hasManyConfigs();
 
+      // Assert
       expect(result).toBe(false);
     });
   });
 
   describe('getAllConfigurations', () => {
     it('should return all configs as array', async () => {
+      // Arrange
       await storeConfigs([
         { configId: 'configId1' },
         { configId: 'configId2' },
       ]);
 
+      // Act
       const result = configService.getAllConfigurations();
 
+      // Assert
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBe(2);
     });
@@ -95,6 +105,7 @@ describe('Configuration Service', () => {
 
   describe('getOpenIDConfiguration', () => {
     it(`should not call loadConfigs if the config is already saved`, async () => {
+      // Arrange
       await storeConfigs([
         { configId: 'configId1' },
         { configId: 'configId2' },
@@ -102,15 +113,19 @@ describe('Configuration Service', () => {
       const spy = vi.spyOn(stsConfigLoader, 'loadConfigs');
 
       spy.mockClear();
+
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config).toBeTruthy();
       expect(spy).not.toHaveBeenCalled();
     });
 
     it(`should call loadConfigs if the config is not already saved`, async () => {
+      // Arrange
       const configs = [{ configId: 'configId1' }, { configId: 'configId2' }];
       const spy = vi
         .spyOn(stsConfigLoader, 'loadConfigs')
@@ -118,15 +133,18 @@ describe('Configuration Service', () => {
 
       vi.spyOn(configValidationService, 'validateConfig').mockReturnValue(true);
 
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config).toBeTruthy();
       expect(spy).toHaveBeenCalled();
     });
 
     it(`should return null if config is not valid`, async () => {
+      // Arrange
       const configs = [{ configId: 'configId1' }];
 
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(of(configs));
@@ -134,10 +152,12 @@ describe('Configuration Service', () => {
         false
       );
       const consoleSpy = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config).toBeNull();
       expect(consoleSpy).toHaveBeenCalledTimes(1);
       expect(consoleSpy).toHaveBeenCalledWith(
@@ -146,19 +166,23 @@ describe('Configuration Service', () => {
     });
 
     it(`should return null if configs are stored but not existing ID is passed`, async () => {
+      // Arrange
       await storeConfigs([
         { configId: 'configId1' },
         { configId: 'configId2' },
       ]);
 
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('notExisting')
       );
 
+      // Assert
       expect(config).toBeNull();
     });
 
     it(`should set authWellKnownEndPoints on config if authWellKnownEndPoints is stored`, async () => {
+      // Arrange
       const configs = [{ configId: 'configId1' }];
 
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(of(configs));
@@ -169,10 +193,12 @@ describe('Configuration Service', () => {
         issuer: 'auth-well-known',
       });
 
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config?.authWellknownEndpoints).toEqual({
         issuer: 'auth-well-known',
       });
@@ -180,6 +206,7 @@ describe('Configuration Service', () => {
     });
 
     it(`should fire ConfigLoaded if authWellKnownEndPoints is stored`, async () => {
+      // Arrange
       const configs = [{ configId: 'configId1' }];
 
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(of(configs));
@@ -192,8 +219,10 @@ describe('Configuration Service', () => {
         .spyOn(publicEventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
+      // Act
       await firstValueFrom(configService.getOpenIDConfiguration('configId1'));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(
         EventTypes.ConfigLoaded,
@@ -202,6 +231,7 @@ describe('Configuration Service', () => {
     });
 
     it(`should store, use and fire an event when auth well-known endpoints are passed`, async () => {
+      // Arrange
       const configs = [
         {
           configId: 'configId1',
@@ -219,10 +249,12 @@ describe('Configuration Service', () => {
       const storeWellKnownEndpointsSpy = vi
         .spyOn(authWellKnownService, 'storeWellKnownEndpoints')
         .mockReturnValue(undefined);
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config).toBeTruthy();
       expect(fireEventSpy).toHaveBeenCalledTimes(1);
       expect(fireEventSpy).toHaveBeenCalledWith(
@@ -241,6 +273,7 @@ describe('Configuration Service', () => {
 
   describe('getOpenIDConfigurations', () => {
     it(`should return correct result`, async () => {
+      // Arrange
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
         of([
           { configId: 'configId1' } as OpenIdConfiguration,
@@ -250,15 +283,18 @@ describe('Configuration Service', () => {
 
       vi.spyOn(configValidationService, 'validateConfig').mockReturnValue(true);
 
+      // Act
       const result = await firstValueFrom(
         configService.getOpenIDConfigurations('configId1')
       );
 
+      // Assert
       expect(result.allConfigs.length).toEqual(2);
       expect(result.currentConfig).toBeTruthy();
     });
 
     it(`should create a configId when configId is not set`, async () => {
+      // Arrange
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
         of([
           { clientId: 'clientId1' } as OpenIdConfiguration,
@@ -268,10 +304,12 @@ describe('Configuration Service', () => {
 
       vi.spyOn(configValidationService, 'validateConfig').mockReturnValue(true);
 
+      // Act
       const result = await firstValueFrom(
         configService.getOpenIDConfigurations()
       );
 
+      // Assert
       expect(result.allConfigs.length).toEqual(2);
       const allConfigIds = result.allConfigs.map((x) => x.configId);
 
@@ -282,6 +320,7 @@ describe('Configuration Service', () => {
     });
 
     it(`should return empty array if config is not valid`, async () => {
+      // Arrange
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
         of([
           { configId: 'configId1' } as OpenIdConfiguration,
@@ -293,10 +332,12 @@ describe('Configuration Service', () => {
         false
       );
 
+      // Act
       const { allConfigs, currentConfig } = await firstValueFrom(
         configService.getOpenIDConfigurations()
       );
 
+      // Assert
       expect(allConfigs).toEqual([]);
       expect(currentConfig).toBeNull();
     });
@@ -304,6 +345,7 @@ describe('Configuration Service', () => {
 
   describe('platform special cases', () => {
     it(`should disable browser-only features when current platform is NOT browser`, async () => {
+      // Arrange
       vi.spyOn(platformProvider, 'isBrowser').mockReturnValue(false);
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
         of([
@@ -318,10 +360,12 @@ describe('Configuration Service', () => {
       );
       vi.spyOn(configValidationService, 'validateConfig').mockReturnValue(true);
 
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config).toEqual(
         expect.objectContaining({
           configId: 'configId1',
@@ -334,6 +378,7 @@ describe('Configuration Service', () => {
     });
 
     it(`should keep browser-only features when current platform is browser`, async () => {
+      // Arrange
       vi.spyOn(platformProvider, 'isBrowser').mockReturnValue(true);
       vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
         of([
@@ -348,10 +393,12 @@ describe('Configuration Service', () => {
       );
       vi.spyOn(configValidationService, 'validateConfig').mockReturnValue(true);
 
+      // Act
       const config = await firstValueFrom(
         configService.getOpenIDConfiguration('configId1')
       );
 
+      // Assert
       expect(config).toEqual(
         expect.objectContaining({
           startCheckSession: true,

@@ -37,11 +37,13 @@ describe('ParService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('postParRequest', () => {
     it('should throw error if authWellKnownEndPoints does not exist in storage', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of(null)
       );
@@ -55,6 +57,7 @@ describe('ParService', () => {
         }
       );
 
+      // Act & Assert
       try {
         await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
         expect.fail('expected an error');
@@ -66,6 +69,7 @@ describe('ParService', () => {
     });
 
     it('should throw error if par endpoint does not exist in storage', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of(null)
       );
@@ -79,6 +83,7 @@ describe('ParService', () => {
         }
       );
 
+      // Act & Assert
       try {
         await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
         expect.fail('expected an error');
@@ -90,6 +95,7 @@ describe('ParService', () => {
     });
 
     it('should call data service with correct params', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of('some-url123')
       );
@@ -107,8 +113,10 @@ describe('ParService', () => {
         .spyOn(dataService, 'post')
         .mockReturnValue(of({}));
 
+      // Act
       await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
 
+      // Assert
       expect(dataServiceSpy).toHaveBeenCalledTimes(1);
       expect(dataServiceSpy).toHaveBeenCalledWith(
         'parEndpoint',
@@ -119,6 +127,7 @@ describe('ParService', () => {
     });
 
     it('should return the correct object properties', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of('some-url456')
       );
@@ -135,14 +144,17 @@ describe('ParService', () => {
         of({ expires_in: 123, request_uri: 'request_uri' })
       );
 
+      // Act
       const result = await firstValueFrom(
         service.postParRequest({ configId: 'configId1' })
       );
 
+      // Assert
       expect(result).toEqual({ expiresIn: 123, requestUri: 'request_uri' });
     });
 
     it('should throw error if data service has got an error', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of('some-url789')
       );
@@ -162,6 +174,7 @@ describe('ParService', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       try {
         await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
         expect.fail('expected an error');
@@ -179,6 +192,7 @@ describe('ParService', () => {
     });
 
     it('should retry once', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of('some-url456')
       );
@@ -198,15 +212,18 @@ describe('ParService', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(
         service.postParRequest({ configId: 'configId1' })
       );
 
+      // Assert
       expect(res).toBeTruthy();
       expect(res).toEqual({ expiresIn: 123, requestUri: 'request_uri' });
     });
 
     it('should retry twice', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of('some-url456')
       );
@@ -227,15 +244,18 @@ describe('ParService', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(
         service.postParRequest({ configId: 'configId1' })
       );
 
+      // Assert
       expect(res).toBeTruthy();
       expect(res).toEqual({ expiresIn: 123, requestUri: 'request_uri' });
     });
 
     it('should fail after three tries', async () => {
+      // Arrange
       vi.spyOn(urlService, 'createBodyForParCodeFlowRequest').mockReturnValue(
         of('some-url456')
       );
@@ -257,6 +277,7 @@ describe('ParService', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.postParRequest({ configId: 'configId1' }))
       ).rejects.toThrow('There was an error on ParService postParRequest');

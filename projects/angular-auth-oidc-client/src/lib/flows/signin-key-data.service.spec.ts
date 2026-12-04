@@ -50,11 +50,13 @@ describe('Signin Key Data Service', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('getSigningKeys', () => {
     it('should throw error when no wellKnownEndpoints given', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'authWellKnownEndPoints') {
@@ -64,12 +66,16 @@ describe('Signin Key Data Service', () => {
           return undefined;
         }
       );
+
+      // Act
       const result = service.getSigningKeys({ configId: 'configId1' });
 
+      // Assert
       await expect(firstValueFrom(result)).rejects.toBeTruthy();
     });
 
     it('should throw error when no jwksUri given', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'authWellKnownEndPoints') {
@@ -79,12 +85,16 @@ describe('Signin Key Data Service', () => {
           return undefined;
         }
       );
+
+      // Act
       const result = service.getSigningKeys({ configId: 'configId1' });
 
+      // Assert
       await expect(firstValueFrom(result)).rejects.toBeTruthy();
     });
 
     it('should call dataservice if jwksurl is given', () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'authWellKnownEndPoints') {
@@ -95,6 +105,7 @@ describe('Signin Key Data Service', () => {
         }
       );
       const spy = vi.spyOn(dataService, 'get').mockImplementation(() => of());
+      // Act
       const result = service.getSigningKeys({ configId: 'configId1' });
       let completed = false;
 
@@ -104,6 +115,7 @@ describe('Signin Key Data Service', () => {
         },
       });
 
+      // Assert
       expect(completed).toBe(true);
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('someUrl', {
@@ -112,6 +124,7 @@ describe('Signin Key Data Service', () => {
     });
 
     it('should retry once', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'authWellKnownEndPoints') {
@@ -128,15 +141,18 @@ describe('Signin Key Data Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(
         service.getSigningKeys({ configId: 'configId1' })
       );
 
+      // Assert
       expect(res).toBeTruthy();
       expect(res).toEqual(DUMMY_JWKS);
     });
 
     it('should retry twice', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'authWellKnownEndPoints') {
@@ -154,15 +170,18 @@ describe('Signin Key Data Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(
         service.getSigningKeys({ configId: 'configId1' })
       );
 
+      // Assert
       expect(res).toBeTruthy();
       expect(res).toEqual(DUMMY_JWKS);
     });
 
     it('should fail after three tries', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'authWellKnownEndPoints') {
@@ -181,6 +200,7 @@ describe('Signin Key Data Service', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.getSigningKeys({ configId: 'configId1' }))
       ).rejects.toBeTruthy();
@@ -189,6 +209,7 @@ describe('Signin Key Data Service', () => {
 
   describe('getSigningKeys error handling', () => {
     it('should log and rethrow status and status text if error is a response', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         jwksUri: 'someUrl',
       });
@@ -199,6 +220,7 @@ describe('Signin Key Data Service', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.getSigningKeys({ configId: 'configId1' }))
       ).rejects.toThrow('400 - nono {}');
@@ -210,6 +232,7 @@ describe('Signin Key Data Service', () => {
     });
 
     it('should log and rethrow the error if error is not a response', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         jwksUri: 'someUrl',
       });
@@ -220,6 +243,7 @@ describe('Signin Key Data Service', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.getSigningKeys({ configId: 'configId1' }))
       ).rejects.toThrow('Just some Error');
@@ -231,6 +255,7 @@ describe('Signin Key Data Service', () => {
     });
 
     it('should log and rethrow the message if error with message property is not a response', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         jwksUri: 'someUrl',
       });
@@ -241,6 +266,7 @@ describe('Signin Key Data Service', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.getSigningKeys({ configId: 'configId1' }))
       ).rejects.toThrow('Just some Error');

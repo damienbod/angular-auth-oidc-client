@@ -28,45 +28,55 @@ describe('ResponseTypeValidationService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(responseTypeValidationService).toBeTruthy();
   });
 
   describe('hasConfigValidResponseType', () => {
     it('should return true if current configured flow is any implicit flow', () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowAnyImplicitFlow').mockReturnValue(
         true
       );
 
+      // Act
       const result = responseTypeValidationService.hasConfigValidResponseType({
         configId: 'configId1',
       });
 
+      // Assert
       expect(result).toEqual(true);
     });
 
     it('should return true if current configured flow is code flow', () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowAnyImplicitFlow').mockReturnValue(
         false
       );
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
 
+      // Act
       const result = responseTypeValidationService.hasConfigValidResponseType({
         configId: 'configId1',
       });
 
+      // Assert
       expect(result).toEqual(true);
     });
 
     it('should return false if current configured flow is neither code nor implicit flow', () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowAnyImplicitFlow').mockReturnValue(
         false
       );
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
 
+      // Act
       const result = responseTypeValidationService.hasConfigValidResponseType({
         configId: 'configId1',
       });
 
+      // Assert
       expect(result).toEqual(false);
     });
   });

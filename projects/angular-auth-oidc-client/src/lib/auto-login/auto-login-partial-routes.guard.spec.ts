@@ -64,11 +64,13 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
     });
 
     it('should create', () => {
+      // Assert
       expect(guard).toBeTruthy();
     });
 
     describe('canActivate', () => {
       it('should save current route and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -81,6 +83,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(
           guard.canActivate(
             {} as ActivatedRouteSnapshot,
@@ -88,6 +91,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           )
         );
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -103,6 +107,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route and call `login` if not authenticated already and add custom params', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -115,6 +120,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(
           guard.canActivate(
             { data: { custom: 'param' } } as unknown as ActivatedRouteSnapshot,
@@ -122,6 +128,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           )
         );
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -138,6 +145,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           true
         );
@@ -150,6 +158,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(
           guard.canActivate(
             {} as ActivatedRouteSnapshot,
@@ -157,6 +166,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           )
         );
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();
@@ -170,6 +180,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
 
     describe('canActivateChild', () => {
       it('should save current route and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -182,6 +193,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(
           guard.canActivateChild(
             {} as ActivatedRouteSnapshot,
@@ -189,6 +201,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           )
         );
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -204,6 +217,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route and call `login` if not authenticated already with custom params', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -216,6 +230,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(
           guard.canActivateChild(
             { data: { custom: 'param' } } as unknown as ActivatedRouteSnapshot,
@@ -223,6 +238,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           )
         );
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -239,6 +255,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           true
         );
@@ -251,6 +268,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(
           guard.canActivateChild(
             {} as ActivatedRouteSnapshot,
@@ -258,6 +276,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           )
         );
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();
@@ -271,6 +290,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
 
     describe('canLoad', () => {
       it('should save current route (empty) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -283,8 +303,10 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(guard.canLoad());
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -298,6 +320,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route (with router extractedUrl) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -323,8 +346,10 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
           abort: () => void 0,
         });
 
+        // Act
         const result = await firstValueFrom(guard.canLoad());
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -338,6 +363,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           true
         );
@@ -350,8 +376,10 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const result = await firstValueFrom(guard.canLoad());
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();
@@ -393,6 +421,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route (empty) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -405,11 +434,13 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const guard$ = TestBed.runInInjectionContext(
           autoLoginPartialRoutesGuard
         );
         const result = await firstValueFrom(guard$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -423,6 +454,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route (with router extractedUrl) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(router, 'currentNavigation').mockReturnValue({
           extractedUrl: router.parseUrl(
             'some-url12/with/some-param?queryParam=true'
@@ -447,11 +479,13 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const guard$ = TestBed.runInInjectionContext(
           autoLoginPartialRoutesGuard
         );
         const result = await firstValueFrom(guard$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -465,6 +499,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route and call `login` if not authenticated already and add custom params', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -477,6 +512,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const guard$ = TestBed.runInInjectionContext(() =>
           autoLoginPartialRoutesGuard({
             data: { custom: 'param' },
@@ -484,6 +520,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         );
         const result = await firstValueFrom(guard$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);
@@ -500,6 +537,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should call `checkSavedRedirectRouteAndNavigate` if authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           true
         );
@@ -512,11 +550,13 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const guard$ = TestBed.runInInjectionContext(
           autoLoginPartialRoutesGuard
         );
         const result = await firstValueFrom(guard$);
 
+        // Assert
         expect(result).toBe(true);
 
         expect(saveRedirectRouteSpy).not.toHaveBeenCalled();
@@ -528,6 +568,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should ignore the third argument Angular passes when used as `canMatch`', async () => {
+        // Arrange
         const getOpenIDConfigurationSpy = vi.spyOn(
           configurationService,
           'getOpenIDConfiguration'
@@ -545,11 +586,13 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const canMatchGuard = autoLoginPartialRoutesGuard as unknown as (
           ...args: unknown[]
         ) => ReturnType<typeof autoLoginPartialRoutesGuard>;
+        // Act
         const guard$ = TestBed.runInInjectionContext(() =>
           canMatchGuard({ path: 'customers' }, [], { routeConfig: null })
         );
         const result = await firstValueFrom(guard$);
 
+        // Assert
         expect(result).toBe(true);
 
         expect(getOpenIDConfigurationSpy).toHaveBeenCalledWith(undefined);
@@ -582,6 +625,7 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
       });
 
       it('should save current route (empty) and call `login` if not authenticated already', async () => {
+        // Arrange
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
@@ -594,11 +638,13 @@ describe(`AutoLoginPartialRoutesGuard`, () => {
         const loginSpy = vi
           .spyOn(loginService, 'login')
           .mockReturnValue(undefined);
+        // Act
         const guard$ = TestBed.runInInjectionContext(
           autoLoginPartialRoutesGuardWithConfig('configId1')
         );
         const result = await firstValueFrom(guard$);
 
+        // Assert
         expect(result).toBe(false);
 
         expect(saveRedirectRouteSpy).toHaveBeenCalledTimes(1);

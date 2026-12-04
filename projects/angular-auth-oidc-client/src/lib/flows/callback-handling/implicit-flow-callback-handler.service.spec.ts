@@ -45,11 +45,13 @@ describe('ImplicitFlowCallbackHandlerService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('implicitFlowCallback', () => {
     it('should call "resetAuthorizationData" if silent renew is not running', async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(false);
       const resetAuthorizationDataSpy = vi
         .spyOn(resetAuthDataService, 'resetAuthorizationData')
@@ -60,14 +62,17 @@ describe('ImplicitFlowCallbackHandlerService', () => {
         },
       ];
 
+      // Act
       await firstValueFrom(
         service.implicitFlowCallback(allconfigs[0], allconfigs, 'any-hash')
       );
 
+      // Assert
       expect(resetAuthorizationDataSpy).toHaveBeenCalled();
     });
 
     it('should not reset authorization data if silent renew is running', async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
       const resetAuthorizationDataSpy = vi
         .spyOn(resetAuthDataService, 'resetAuthorizationData')
@@ -78,14 +83,17 @@ describe('ImplicitFlowCallbackHandlerService', () => {
         },
       ];
 
+      // Act
       await firstValueFrom(
         service.implicitFlowCallback(allconfigs[0], allconfigs, 'any-hash')
       );
 
+      // Assert
       expect(resetAuthorizationDataSpy).not.toHaveBeenCalled();
     });
 
     it('should return callbackContext if all params are good', async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
       const expectedCallbackContext = {
         code: '',
@@ -103,14 +111,17 @@ describe('ImplicitFlowCallbackHandlerService', () => {
           configId: 'configId1',
         },
       ];
+      // Act
       const callbackContext = await firstValueFrom(
         service.implicitFlowCallback(allconfigs[0], allconfigs, 'anyHash')
       );
 
+      // Assert
       expect(callbackContext).toEqual(expectedCallbackContext);
     });
 
     it('should use window location hash if no hash is passed', async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
       const expectedCallbackContext = {
         code: '',
@@ -128,10 +139,12 @@ describe('ImplicitFlowCallbackHandlerService', () => {
           configId: 'configId1',
         },
       ];
+      // Act
       const callbackContext = await firstValueFrom(
         service.implicitFlowCallback(allconfigs[0], allconfigs)
       );
 
+      // Assert
       expect(callbackContext).toEqual(expectedCallbackContext);
     });
   });

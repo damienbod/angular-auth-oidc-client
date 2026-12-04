@@ -17,133 +17,179 @@ describe('EqualityService Tests', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(equalityHelperService).toBeTruthy();
   });
 
   describe('areEqual', () => {
     it('should return false when the first arg is null', () => {
+      // Act
       const result = equalityHelperService.areEqual(null, 'somestring');
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false when the second arg is null', () => {
+      // Act
       const result = equalityHelperService.areEqual('somestring', null);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false when the first arg is undefined', () => {
+      // Act
       const result = equalityHelperService.areEqual(undefined, 'somestring');
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false when the second arg is undefined', () => {
+      // Act
       const result = equalityHelperService.areEqual('somestring', undefined);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false for two empty strings', () => {
+      // Act
       const result = equalityHelperService.areEqual('', '');
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return true for two equal strings', () => {
+      // Act
       const result = equalityHelperService.areEqual('somestring', 'somestring');
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return false for two equal strings with different casing', () => {
+      // Act
       const result = equalityHelperService.areEqual('somestring', 'Somestring');
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return true for two same arrays', () => {
+      // Arrange
       const array1 = ['somestring1', 'somestring2'];
       const array2 = ['somestring1', 'somestring2'];
+      // Act
       const result = equalityHelperService.areEqual(array1, array2);
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return false for two same arrays with different casing', () => {
+      // Arrange
       const array1 = ['somestring1', 'SOMESTRING2'];
       const array2 = ['somestring1', 'somestring2'];
+      // Act
       const result = equalityHelperService.areEqual(array1, array2);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false for two different arrays', () => {
+      // Arrange
       const array1 = ['somestring1'];
       const array2 = ['somestring1', 'somestring2'];
+      // Act
       const result = equalityHelperService.areEqual(array1, array2);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return true for two same objects', () => {
+      // Arrange
       const object1 = { name: 'Phil', age: 67 };
       const object2 = { name: 'Phil', age: 67 };
+      // Act
       const result = equalityHelperService.areEqual(object1, object2);
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return false for two different objects', () => {
+      // Arrange
       const object1 = { name: 'Phil', age: 67 };
       const object2 = { name: 'Mike', age: 67 };
+      // Act
       const result = equalityHelperService.areEqual(object1, object2);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return true for a string and an array with the same value', () => {
+      // Arrange
       const array1 = ['somestring1'];
       const string2 = 'somestring1';
+      // Act
       const result = equalityHelperService.areEqual(array1, string2);
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return true for an array and a string with the same value', () => {
+      // Arrange
       const array1 = ['somestring1'];
       const string2 = 'somestring1';
+      // Act
       const result = equalityHelperService.areEqual(string2, array1);
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return false for a string and an array with different values', () => {
+      // Arrange
       const array1 = ['somestring'];
       const string2 = 'somestring1';
+      // Act
       const result = equalityHelperService.areEqual(string2, array1);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false for an array and a string with different values', () => {
+      // Arrange
       const array1 = ['somestring1'];
       const string2 = 'somestring';
+      // Act
       const result = equalityHelperService.areEqual(array1, string2);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false for two different booleans', () => {
+      // Act
       const result = equalityHelperService.areEqual(true, false);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return true for two same booleans', () => {
+      // Act
       const result = equalityHelperService.areEqual(true, true);
 
+      // Assert
       expect(result).toBe(true);
     });
   });
@@ -235,12 +281,14 @@ describe('EqualityService Tests', () => {
 
     testCases.forEach(({ input1, input2, expected }) => {
       it(`should return '${expected}' if '${input1}' and '${input2}' is given`, () => {
+        // Act
         const result =
           equalityHelperService.isStringEqualOrNonOrderedArrayEqual(
             input1,
             input2
           );
 
+        // Assert
         expect(result).toBe(expected);
       });
     });

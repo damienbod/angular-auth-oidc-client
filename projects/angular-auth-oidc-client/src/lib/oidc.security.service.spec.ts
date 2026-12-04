@@ -87,13 +87,16 @@ describe('OidcSecurityService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(oidcSecurityService).toBeTruthy();
   });
 
   describe('userData$', () => {
     it('should call userService.userData$', async () => {
+      // Act
       await firstValueFrom(oidcSecurityService.userData$);
 
+      // Assert
       // 1x from this subscribe
       // 1x by the signal property
       expect(userDataSpy).toHaveBeenCalledTimes(2);
@@ -102,16 +105,20 @@ describe('OidcSecurityService', () => {
 
   describe('userData', () => {
     it('should call userService.userData$', () => {
+      // Act
       const _userdata = oidcSecurityService.userData();
 
+      // Assert
       expect(userDataSpy).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('isAuthenticated$', () => {
     it('should call authStateService.isAuthenticated$', async () => {
+      // Act
       await firstValueFrom(oidcSecurityService.isAuthenticated$);
 
+      // Assert
       // 1x from this subscribe
       // 1x by the signal property
       expect(authenticatedSpy).toHaveBeenCalledTimes(2);
@@ -120,37 +127,45 @@ describe('OidcSecurityService', () => {
 
   describe('authenticated', () => {
     it('should call authStateService.isAuthenticated$', () => {
+      // Act
       const _authenticated = oidcSecurityService.authenticated();
 
+      // Assert
       expect(authenticatedSpy).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('checkSessionChanged$', () => {
     it('should call checkSessionService.checkSessionChanged$', async () => {
+      // Arrange
       const spy = vi
         .spyOn(checkSessionService, 'checkSessionChanged$', 'get')
         .mockReturnValue(of(true));
 
+      // Act
       await firstValueFrom(oidcSecurityService.checkSessionChanged$);
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('stsCallback$', () => {
     it('should call callbackService.stsCallback$', () => {
+      // Arrange
       const spy = vi
         .spyOn(callbackService, 'stsCallback$', 'get')
         .mockReturnValue(of());
       let completed = false;
 
+      // Act
       oidcSecurityService.stsCallback$.subscribe({
         complete: () => {
           completed = true;
         },
       });
 
+      // Assert
       expect(completed).toBe(true);
       expect(spy).toHaveBeenCalledTimes(1);
     });
@@ -158,6 +173,7 @@ describe('OidcSecurityService', () => {
 
   describe('preloadAuthWellKnownDocument', () => {
     it('should call authWellKnownService.queryAndStoreAuthWellKnownEndPoints with config', async () => {
+      // Arrange
       const config = { configId: 'configid1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -167,8 +183,10 @@ describe('OidcSecurityService', () => {
         .spyOn(authWellKnownService, 'queryAndStoreAuthWellKnownEndPoints')
         .mockReturnValue(of({}));
 
+      // Act
       await firstValueFrom(oidcSecurityService.preloadAuthWellKnownDocument());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
@@ -176,44 +194,54 @@ describe('OidcSecurityService', () => {
 
   describe('getConfigurations', () => {
     it('should not be of type observable', () => {
+      // Arrange
       vi.spyOn(configurationService, 'getAllConfigurations').mockReturnValue(
         []
       );
 
+      // Act & Assert
       expect(oidcSecurityService.getConfigurations()).not.toEqual(
         expect.any(Observable)
       );
     });
 
     it('should call configurationProvider.getAllConfigurations', () => {
+      // Arrange
       const spy = vi
         .spyOn(configurationService, 'getAllConfigurations')
         .mockReturnValue(undefined as any);
 
+      // Act
       oidcSecurityService.getConfigurations();
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('getConfiguration', () => {
     it('should be of type observable', () => {
+      // Arrange
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
         of(null)
       );
 
+      // Act & Assert
       expect(oidcSecurityService.getConfiguration()).toEqual(
         expect.any(Observable)
       );
     });
 
     it('should call configurationProvider.getOpenIDConfiguration with passed configId when configId is passed', () => {
+      // Arrange
       const spy = vi
         .spyOn(configurationService, 'getOpenIDConfiguration')
         .mockReturnValue(undefined as any);
 
+      // Act
       oidcSecurityService.getConfiguration('configId');
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith('configId');
@@ -222,6 +250,7 @@ describe('OidcSecurityService', () => {
 
   describe('getUserData', () => {
     it('should call userService.getUserDataFromStore with config', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const configSpy = vi
         .spyOn(configurationService, 'getOpenIDConfiguration')
@@ -232,14 +261,17 @@ describe('OidcSecurityService', () => {
           some: 'thing',
         });
 
+      // Act
       await firstValueFrom(oidcSecurityService.getUserData('configId1'));
 
+      // Assert
       expect(configSpy).toHaveBeenCalledWith('configId1');
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
 
     it('should return userdata', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -250,16 +282,19 @@ describe('OidcSecurityService', () => {
         some: 'thing',
       });
 
+      // Act
       const result = await firstValueFrom(
         oidcSecurityService.getUserData('configId')
       );
 
+      // Assert
       expect(result).toEqual({ some: 'thing' });
     });
   });
 
   describe('checkAuth', () => {
     it('should call checkAuthService.checkAuth() without url if none is passed', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -270,13 +305,16 @@ describe('OidcSecurityService', () => {
         .spyOn(checkAuthService, 'checkAuth')
         .mockReturnValue(of({} as LoginResponse));
 
+      // Act
       await firstValueFrom(oidcSecurityService.checkAuth());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], undefined);
     });
 
     it('should call checkAuthService.checkAuth() with url if one is passed', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -287,8 +325,10 @@ describe('OidcSecurityService', () => {
         .spyOn(checkAuthService, 'checkAuth')
         .mockReturnValue(of({} as LoginResponse));
 
+      // Act
       await firstValueFrom(oidcSecurityService.checkAuth('some-url'));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], 'some-url');
     });
@@ -296,6 +336,7 @@ describe('OidcSecurityService', () => {
 
   describe('checkAuthMultiple', () => {
     it('should call checkAuthService.checkAuthMultiple() without url if none is passed', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -306,13 +347,16 @@ describe('OidcSecurityService', () => {
         .spyOn(checkAuthService, 'checkAuthMultiple')
         .mockReturnValue(of([{}] as LoginResponse[]));
 
+      // Act
       await firstValueFrom(oidcSecurityService.checkAuthMultiple());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith([config], undefined);
     });
 
     it('should call checkAuthService.checkAuthMultiple() with url if one is passed', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -323,8 +367,10 @@ describe('OidcSecurityService', () => {
         .spyOn(checkAuthService, 'checkAuthMultiple')
         .mockReturnValue(of([{}] as LoginResponse[]));
 
+      // Act
       await firstValueFrom(oidcSecurityService.checkAuthMultiple('some-url'));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith([config], 'some-url');
     });
@@ -332,6 +378,7 @@ describe('OidcSecurityService', () => {
 
   describe('isAuthenticated()', () => {
     it('should call authStateService.isAuthenticated with passed configId when configId is passed', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const configSpy = vi
         .spyOn(configurationService, 'getOpenIDConfiguration')
@@ -340,8 +387,10 @@ describe('OidcSecurityService', () => {
         .spyOn(authStateService, 'isAuthenticated')
         .mockReturnValue(true);
 
+      // Act
       await firstValueFrom(oidcSecurityService.isAuthenticated('configId1'));
 
+      // Assert
       expect(configSpy).toHaveBeenCalledWith('configId1');
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
@@ -350,6 +399,7 @@ describe('OidcSecurityService', () => {
 
   describe('checkAuthIncludingServer', () => {
     it('should call checkAuthService.checkAuthIncludingServer()', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -360,8 +410,10 @@ describe('OidcSecurityService', () => {
         .spyOn(checkAuthService, 'checkAuthIncludingServer')
         .mockReturnValue(of({} as LoginResponse));
 
+      // Act
       await firstValueFrom(oidcSecurityService.checkAuthIncludingServer());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config]);
     });
@@ -369,6 +421,7 @@ describe('OidcSecurityService', () => {
 
   describe('getAccessToken', () => {
     it('should call authStateService.getAccessToken()', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -379,8 +432,10 @@ describe('OidcSecurityService', () => {
         .spyOn(authStateService, 'getAccessToken')
         .mockReturnValue('');
 
+      // Act
       await firstValueFrom(oidcSecurityService.getAccessToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
@@ -388,6 +443,7 @@ describe('OidcSecurityService', () => {
 
   describe('getIdToken', () => {
     it('should call authStateService.getIdToken()', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -396,8 +452,10 @@ describe('OidcSecurityService', () => {
 
       const spy = vi.spyOn(authStateService, 'getIdToken').mockReturnValue('');
 
+      // Act
       await firstValueFrom(oidcSecurityService.getIdToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
@@ -405,6 +463,7 @@ describe('OidcSecurityService', () => {
 
   describe('getRefreshToken', () => {
     it('should call authStateService.getRefreshToken()', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -414,8 +473,10 @@ describe('OidcSecurityService', () => {
         .spyOn(authStateService, 'getRefreshToken')
         .mockReturnValue('');
 
+      // Act
       await firstValueFrom(oidcSecurityService.getRefreshToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
@@ -423,6 +484,7 @@ describe('OidcSecurityService', () => {
 
   describe('getAuthenticationResult', () => {
     it('should call authStateService.getAuthenticationResult()', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -433,8 +495,10 @@ describe('OidcSecurityService', () => {
         .spyOn(authStateService, 'getAuthenticationResult')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getAuthenticationResult());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
@@ -442,6 +506,7 @@ describe('OidcSecurityService', () => {
 
   describe('getPayloadFromIdToken', () => {
     it('should call `authStateService.getIdToken` method, encode = false', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -452,13 +517,16 @@ describe('OidcSecurityService', () => {
         .spyOn(tokenHelperService, 'getPayloadFromToken')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getPayloadFromIdToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-token', false, config);
     });
 
     it('should call `authStateService.getIdToken` method, encode = true', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -469,8 +537,10 @@ describe('OidcSecurityService', () => {
         .spyOn(tokenHelperService, 'getPayloadFromToken')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getPayloadFromIdToken(true));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-token', true, config);
     });
@@ -478,6 +548,7 @@ describe('OidcSecurityService', () => {
 
   describe('getPayloadFromAccessToken', () => {
     it('should call `authStateService.getAccessToken` method, encode = false', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -490,13 +561,16 @@ describe('OidcSecurityService', () => {
         .spyOn(tokenHelperService, 'getPayloadFromToken')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getPayloadFromAccessToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-access-token', false, config);
     });
 
     it('should call `authStateService.getAccessToken` method, encode = true', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -509,8 +583,10 @@ describe('OidcSecurityService', () => {
         .spyOn(tokenHelperService, 'getPayloadFromToken')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getPayloadFromAccessToken(true));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('some-access-token', true, config);
     });
@@ -518,6 +594,7 @@ describe('OidcSecurityService', () => {
 
   describe('setState', () => {
     it('should call flowsDataService.setAuthStateControl with param', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -527,8 +604,10 @@ describe('OidcSecurityService', () => {
         .spyOn(flowsDataService, 'setAuthStateControl')
         .mockReturnValue(undefined as any);
 
+      // Act
       await firstValueFrom(oidcSecurityService.setState('anyString'));
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('anyString', config);
     });
@@ -536,6 +615,7 @@ describe('OidcSecurityService', () => {
 
   describe('getState', () => {
     it('should call flowsDataService.getAuthStateControl', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -545,8 +625,10 @@ describe('OidcSecurityService', () => {
         .spyOn(flowsDataService, 'getAuthStateControl')
         .mockReturnValue(undefined as any);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getState());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
     });
@@ -554,6 +636,7 @@ describe('OidcSecurityService', () => {
 
   describe('authorize', () => {
     it('should call login service login', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -561,14 +644,17 @@ describe('OidcSecurityService', () => {
       );
       const spy = vi.spyOn(loginService, 'login').mockReturnValue(undefined);
 
+      // Act
       oidcSecurityService.authorize();
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith(config, undefined);
     });
 
     it('should call login service login with authoptions', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -576,10 +662,12 @@ describe('OidcSecurityService', () => {
       );
       const spy = vi.spyOn(loginService, 'login').mockReturnValue(undefined);
 
+      // Act
       oidcSecurityService.authorize('configId', {
         customParams: { some: 'param' },
       });
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
 
       expect(spy).toHaveBeenCalledWith(config, {
@@ -590,6 +678,7 @@ describe('OidcSecurityService', () => {
 
   describe('authorizeWithPopUp', () => {
     it('should call login service loginWithPopUp', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -599,8 +688,10 @@ describe('OidcSecurityService', () => {
         .spyOn(loginService, 'loginWithPopUp')
         .mockImplementation(() => of({} as LoginResponse));
 
+      // Act
       await firstValueFrom(oidcSecurityService.authorizeWithPopUp());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], undefined, undefined);
     });
@@ -608,6 +699,7 @@ describe('OidcSecurityService', () => {
 
   describe('forceRefreshSession', () => {
     it('should call refreshSessionService userForceRefreshSession with configId from config when none is passed', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -618,8 +710,10 @@ describe('OidcSecurityService', () => {
         .spyOn(refreshSessionService, 'userForceRefreshSession')
         .mockReturnValue(of({} as LoginResponse));
 
+      // Act
       await firstValueFrom(oidcSecurityService.forceRefreshSession());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], undefined);
     });
@@ -627,6 +721,7 @@ describe('OidcSecurityService', () => {
 
   describe('logoffAndRevokeTokens', () => {
     it('should call logoffRevocationService.logoffAndRevokeTokens', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -636,8 +731,10 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'logoffAndRevokeTokens')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(oidcSecurityService.logoffAndRevokeTokens());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], undefined);
     });
@@ -645,6 +742,7 @@ describe('OidcSecurityService', () => {
 
   describe('logoff', () => {
     it('should call logoffRevocationService.logoff', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -654,8 +752,10 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'logoff')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(oidcSecurityService.logoff());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config], undefined);
     });
@@ -663,6 +763,7 @@ describe('OidcSecurityService', () => {
 
   describe('logoffLocal', () => {
     it('should call logoffRevocationService.logoffLocal', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -672,7 +773,10 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'logoffLocal')
         .mockReturnValue(undefined);
 
+      // Act
       oidcSecurityService.logoffLocal();
+
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, [config]);
     });
@@ -680,6 +784,7 @@ describe('OidcSecurityService', () => {
 
   describe('logoffLocalMultiple', () => {
     it('should call logoffRevocationService.logoffLocalMultiple', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfigurations').mockReturnValue(
@@ -689,7 +794,10 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'logoffLocalMultiple')
         .mockReturnValue(undefined);
 
+      // Act
       oidcSecurityService.logoffLocalMultiple();
+
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith([config]);
     });
@@ -697,6 +805,7 @@ describe('OidcSecurityService', () => {
 
   describe('revokeAccessToken', () => {
     it('should call logoffRevocationService.revokeAccessToken', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -706,13 +815,16 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'revokeAccessToken')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(oidcSecurityService.revokeAccessToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, undefined);
     });
 
     it('should call logoffRevocationService.revokeAccessToken with accesstoken', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -722,10 +834,12 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'revokeAccessToken')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(
         oidcSecurityService.revokeAccessToken('access_token')
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, 'access_token');
     });
@@ -733,6 +847,7 @@ describe('OidcSecurityService', () => {
 
   describe('revokeRefreshToken', () => {
     it('should call logoffRevocationService.revokeRefreshToken', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -742,13 +857,16 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'revokeRefreshToken')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(oidcSecurityService.revokeRefreshToken());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, undefined);
     });
 
     it('should call logoffRevocationService.revokeRefreshToken with refresh token', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -758,10 +876,12 @@ describe('OidcSecurityService', () => {
         .spyOn(logoffRevocationService, 'revokeRefreshToken')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(
         oidcSecurityService.revokeRefreshToken('refresh_token')
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, 'refresh_token');
     });
@@ -769,6 +889,7 @@ describe('OidcSecurityService', () => {
 
   describe('getEndSessionUrl', () => {
     it('should call urlService.getEndSessionUrl', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -779,13 +900,16 @@ describe('OidcSecurityService', () => {
         .spyOn(urlService, 'getEndSessionUrl')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(oidcSecurityService.getEndSessionUrl());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, undefined);
     });
 
     it('should call urlService.getEndSessionUrl with customparams', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -796,10 +920,12 @@ describe('OidcSecurityService', () => {
         .spyOn(urlService, 'getEndSessionUrl')
         .mockReturnValue(null);
 
+      // Act
       await firstValueFrom(
         oidcSecurityService.getEndSessionUrl({ custom: 'params' })
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, { custom: 'params' });
     });
@@ -807,6 +933,7 @@ describe('OidcSecurityService', () => {
 
   describe('getAuthorizeUrl', () => {
     it('should call urlService.getAuthorizeUrl', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -817,13 +944,16 @@ describe('OidcSecurityService', () => {
         .spyOn(urlService, 'getAuthorizeUrl')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(oidcSecurityService.getAuthorizeUrl());
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, undefined);
     });
 
     it('should call urlService.getAuthorizeUrl with customparams', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
@@ -834,10 +964,12 @@ describe('OidcSecurityService', () => {
         .spyOn(urlService, 'getAuthorizeUrl')
         .mockReturnValue(of(null));
 
+      // Act
       await firstValueFrom(
         oidcSecurityService.getAuthorizeUrl({ custom: 'params' })
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config, {
         customParams: { custom: 'params' },

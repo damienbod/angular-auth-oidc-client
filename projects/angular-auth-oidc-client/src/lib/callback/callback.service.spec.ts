@@ -39,21 +39,28 @@ describe('CallbackService ', () => {
 
   describe('isCallback', () => {
     it('should call urlService.isCallbackFromSts with passed url', () => {
+      // Arrange
       const urlServiceSpy = vi
         .spyOn(urlService, 'isCallbackFromSts')
         .mockReturnValue(undefined as any);
 
+      // Act
       callbackService.isCallback('anyUrl');
+
+      // Assert
       expect(urlServiceSpy).toHaveBeenCalledTimes(1);
       expect(urlServiceSpy).toHaveBeenCalledWith('anyUrl', undefined);
     });
 
     it('should return false and not call urlService if currentUrl is empty', () => {
+      // Arrange
       const urlServiceSpy = vi
         .spyOn(urlService, 'isCallbackFromSts')
         .mockReturnValue(undefined as any);
+      // Act
       const result = callbackService.isCallback('');
 
+      // Assert
       expect(result).toBe(false);
       expect(urlServiceSpy).not.toHaveBeenCalled();
     });
@@ -61,17 +68,20 @@ describe('CallbackService ', () => {
 
   describe('stsCallback$', () => {
     it('should be of type Observable', () => {
+      // Act & Assert
       expect(callbackService.stsCallback$).toBeInstanceOf(Observable);
     });
   });
 
   describe('handleCallbackAndFireEvents', () => {
     it('should call authorizedCallbackWithCode if current flow is code flow', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       const authorizedCallbackWithCodeSpy = vi
         .spyOn(codeFlowCallbackService, 'authenticatedCallbackWithCode')
         .mockReturnValue(of({} as CallbackContext));
 
+      // Act
       await firstValueFrom(
         callbackService.handleCallbackAndFireEvents(
           'anyUrl',
@@ -80,6 +90,7 @@ describe('CallbackService ', () => {
         )
       );
 
+      // Assert
       expect(authorizedCallbackWithCodeSpy).toHaveBeenCalledTimes(1);
       expect(authorizedCallbackWithCodeSpy).toHaveBeenCalledWith(
         'anyUrl',
@@ -89,6 +100,7 @@ describe('CallbackService ', () => {
     });
 
     it('should call authorizedImplicitFlowCallback without hash if current flow is implicit flow and callbackurl does not include a hash', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
       vi.spyOn(flowHelper, 'isCurrentFlowAnyImplicitFlow').mockReturnValue(
         true
@@ -97,6 +109,7 @@ describe('CallbackService ', () => {
         .spyOn(implicitFlowCallbackService, 'authenticatedImplicitFlowCallback')
         .mockReturnValue(of({} as CallbackContext));
 
+      // Act
       await firstValueFrom(
         callbackService.handleCallbackAndFireEvents(
           'anyUrl',
@@ -105,6 +118,7 @@ describe('CallbackService ', () => {
         )
       );
 
+      // Assert
       expect(authorizedCallbackWithCodeSpy).toHaveBeenCalledWith(
         { configId: 'configId1' },
         [{ configId: 'configId1' }]
@@ -112,6 +126,7 @@ describe('CallbackService ', () => {
     });
 
     it('should call authorizedImplicitFlowCallback with hash if current flow is implicit flow and callbackurl does include a hash', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
       vi.spyOn(flowHelper, 'isCurrentFlowAnyImplicitFlow').mockReturnValue(
         true
@@ -120,6 +135,7 @@ describe('CallbackService ', () => {
         .spyOn(implicitFlowCallbackService, 'authenticatedImplicitFlowCallback')
         .mockReturnValue(of({} as CallbackContext));
 
+      // Act
       await firstValueFrom(
         callbackService.handleCallbackAndFireEvents(
           'anyUrlWithAHash#some-string',
@@ -128,6 +144,7 @@ describe('CallbackService ', () => {
         )
       );
 
+      // Assert
       expect(authorizedCallbackWithCodeSpy).toHaveBeenCalledWith(
         { configId: 'configId1' },
         [{ configId: 'configId1' }],
@@ -136,6 +153,7 @@ describe('CallbackService ', () => {
     });
 
     it('should emit on stsCallback$ no matter which flow it is', async () => {
+      // Arrange
       const callbackSpy = vi.fn();
 
       callbackService.stsCallback$.subscribe(callbackSpy);
@@ -145,6 +163,7 @@ describe('CallbackService ', () => {
         .spyOn(codeFlowCallbackService, 'authenticatedCallbackWithCode')
         .mockReturnValue(of({} as CallbackContext));
 
+      // Act
       await firstValueFrom(
         callbackService.handleCallbackAndFireEvents(
           'anyUrl',
@@ -153,6 +172,7 @@ describe('CallbackService ', () => {
         )
       );
 
+      // Assert
       expect(authenticatedCallbackWithCodeSpy).toHaveBeenCalledTimes(1);
       expect(authenticatedCallbackWithCodeSpy).toHaveBeenCalledWith(
         'anyUrl',

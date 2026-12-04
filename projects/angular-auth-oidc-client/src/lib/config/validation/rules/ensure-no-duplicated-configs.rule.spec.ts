@@ -13,10 +13,12 @@ describe('ensureNoDuplicatedConfigsRule', () => {
   });
 
   it('should return an error when a config is not set (passed without a config property)', () => {
+    // Act
     const result = ensureNoDuplicatedConfigsRule([
       null as unknown as OpenIdConfiguration,
     ]);
 
+    // Assert
     expect(result).toEqual({
       result: false,
       messages: [
@@ -27,11 +29,13 @@ describe('ensureNoDuplicatedConfigsRule', () => {
   });
 
   it('should return a warning when two configs share authority, clientId and scope', () => {
+    // Act
     const result = ensureNoDuplicatedConfigsRule([
       createConfig(),
       createConfig(),
     ]);
 
+    // Assert
     expect(result).toEqual({
       result: false,
       messages: [
@@ -42,11 +46,13 @@ describe('ensureNoDuplicatedConfigsRule', () => {
   });
 
   it('should return a positive result for distinct configs', () => {
+    // Act
     const result = ensureNoDuplicatedConfigsRule([
       createConfig(),
       createConfig({ clientId: 'clientId2' }),
     ]);
 
+    // Assert
     expect(result).toEqual({
       result: true,
       messages: [],

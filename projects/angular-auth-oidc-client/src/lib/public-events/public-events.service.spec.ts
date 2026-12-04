@@ -19,17 +19,21 @@ describe('Events Service', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(eventsService).toBeTruthy();
   });
 
   it('should notify a subscriber of a single emitted event', () => {
+    // Arrange
     let firedEvent: OidcClientNotification<any> | undefined;
 
+    // Act
     eventsService.registerForEvents().subscribe((event) => {
       firedEvent = event;
     });
     eventsService.fireEvent(EventTypes.ConfigLoaded, { myKey: 'myValue' });
 
+    // Assert
     expect(firedEvent).toBeTruthy();
     expect(firedEvent).toEqual({
       type: EventTypes.ConfigLoaded,
@@ -38,8 +42,10 @@ describe('Events Service', () => {
   });
 
   it('should notify a subscriber of multiple emits of the same event', () => {
+    // Arrange
     const spy = vi.fn().mockName('spy');
 
+    // Act
     eventsService.registerForEvents().subscribe((firedEvent) => {
       spy(firedEvent);
       expect(firedEvent).toBeTruthy();
@@ -47,6 +53,7 @@ describe('Events Service', () => {
     eventsService.fireEvent(EventTypes.ConfigLoaded, { myKey: 'myValue' });
     eventsService.fireEvent(EventTypes.ConfigLoaded, { myKey: 'myValue2' });
 
+    // Assert
     expect(vi.mocked(spy).mock.calls.length).toBe(2);
     expect(vi.mocked(spy).mock.calls[0][0]).toEqual({
       type: EventTypes.ConfigLoaded,
@@ -59,8 +66,10 @@ describe('Events Service', () => {
   });
 
   it('should notify a subscriber of multiple emitted events', () => {
+    // Arrange
     const firedEvents: OidcClientNotification<any>[] = [];
 
+    // Act
     eventsService
       .registerForEvents()
       .pipe(filter((x) => x.type === EventTypes.ConfigLoaded))
@@ -70,6 +79,7 @@ describe('Events Service', () => {
     eventsService.fireEvent(EventTypes.ConfigLoaded, { myKey: 'myValue' });
     eventsService.fireEvent(EventTypes.NewAuthenticationResult, true);
 
+    // Assert
     expect(firedEvents).toEqual([
       {
         type: EventTypes.ConfigLoaded,

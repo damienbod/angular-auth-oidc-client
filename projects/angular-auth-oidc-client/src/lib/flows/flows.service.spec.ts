@@ -61,11 +61,13 @@ describe('Flows Service', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('processCodeFlowCallback', () => {
     it('should call all methods correctly', async () => {
+      // Arrange
       const codeFlowCallbackSpy = vi
         .spyOn(codeFlowCallbackHandlerService, 'codeFlowCallback')
         .mockReturnValue(of({} as CallbackContext));
@@ -89,6 +91,7 @@ describe('Flows Service', () => {
           configId: 'configId1',
         },
       ];
+      // Act
       const value = await firstValueFrom(
         service.processCodeFlowCallback(
           'some-url1234',
@@ -97,6 +100,7 @@ describe('Flows Service', () => {
         )
       );
 
+      // Assert
       expect(value).toEqual({} as CallbackContext);
       expect(codeFlowCallbackSpy).toHaveBeenCalledTimes(1);
       expect(codeFlowCallbackSpy).toHaveBeenCalledWith(
@@ -112,6 +116,7 @@ describe('Flows Service', () => {
 
   describe('processSilentRenewCodeFlowCallback', () => {
     it('should call all methods correctly', async () => {
+      // Arrange
       const codeFlowCodeRequestSpy = vi
         .spyOn(codeFlowCallbackHandlerService, 'codeFlowCodeRequest')
         .mockReturnValue(of({} as CallbackContext));
@@ -132,6 +137,7 @@ describe('Flows Service', () => {
           configId: 'configId1',
         },
       ];
+      // Act
       const value = await firstValueFrom(
         service.processSilentRenewCodeFlowCallback(
           {} as CallbackContext,
@@ -140,6 +146,7 @@ describe('Flows Service', () => {
         )
       );
 
+      // Assert
       expect(value).toEqual({} as CallbackContext);
       expect(codeFlowCodeRequestSpy).toHaveBeenCalled();
       expect(callbackHistoryAndResetJwtKeysSpy).toHaveBeenCalled();
@@ -150,6 +157,7 @@ describe('Flows Service', () => {
 
   describe('processImplicitFlowCallback', () => {
     it('should call all methods correctly', async () => {
+      // Arrange
       const implicitFlowCallbackSpy = vi
         .spyOn(implicitFlowCallbackHandlerService, 'implicitFlowCallback')
         .mockReturnValue(of({} as CallbackContext));
@@ -170,6 +178,7 @@ describe('Flows Service', () => {
           configId: 'configId1',
         },
       ];
+      // Act
       const value = await firstValueFrom(
         service.processImplicitFlowCallback(
           allConfigs[0],
@@ -178,6 +187,7 @@ describe('Flows Service', () => {
         )
       );
 
+      // Assert
       expect(value).toEqual({} as CallbackContext);
       expect(implicitFlowCallbackSpy).toHaveBeenCalled();
       expect(callbackHistoryAndResetJwtKeysSpy).toHaveBeenCalled();
@@ -188,6 +198,7 @@ describe('Flows Service', () => {
 
   describe('processRefreshToken', () => {
     it('should call all methods correctly', async () => {
+      // Arrange
       const refreshSessionWithRefreshTokensSpy = vi
         .spyOn(
           refreshSessionCallbackHandlerService,
@@ -214,10 +225,12 @@ describe('Flows Service', () => {
           configId: 'configId1',
         },
       ];
+      // Act
       const value = await firstValueFrom(
         service.processRefreshToken(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(value).toEqual({} as CallbackContext);
       expect(refreshSessionWithRefreshTokensSpy).toHaveBeenCalled();
       expect(refreshTokensRequestTokensSpy).toHaveBeenCalled();

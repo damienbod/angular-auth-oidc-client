@@ -41,11 +41,13 @@ describe('UserCallbackHandlerService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('callbackUser', () => {
     it('should call flowsDataService.setSessionState with correct params if autoUserInfo is false, isRenewProcess is false and refreshToken is null', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -72,16 +74,19 @@ describe('UserCallbackHandlerService', () => {
       const spy = vi
         .spyOn(flowsDataService, 'setSessionState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('mystate', allConfigs[0]);
       expect(resultCallbackContext).toEqual(callbackContext);
     });
 
     it('should not set the session state if autoUserInfo is false, isRenewProcess is true and refreshToken is null', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -108,15 +113,18 @@ describe('UserCallbackHandlerService', () => {
       const spy = vi
         .spyOn(flowsDataService, 'setSessionState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(spy).not.toHaveBeenCalled();
       expect(resultCallbackContext).toEqual(callbackContext);
     });
 
     it('should not set the session state if autoUserInfo is false, isRenewProcess is false and refreshToken has a value', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -143,15 +151,18 @@ describe('UserCallbackHandlerService', () => {
       const spy = vi
         .spyOn(flowsDataService, 'setSessionState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(spy).not.toHaveBeenCalled();
       expect(resultCallbackContext).toEqual(callbackContext);
     });
 
     it('should not set the session state if autoUserInfo is false, isRenewProcess is false, refreshToken has a value and id_token is false', async () => {
+      // Arrange
       const svr = new StateValidationResult('accesstoken', '', true, '');
       const callbackContext = {
         code: '',
@@ -173,15 +184,18 @@ describe('UserCallbackHandlerService', () => {
       const spy = vi
         .spyOn(flowsDataService, 'setSessionState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(spy).not.toHaveBeenCalled();
       expect(resultCallbackContext).toEqual(callbackContext);
     });
 
     it('should call authStateService.updateAndPublishAuthState with correct params if autoUserInfo is false', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -208,10 +222,12 @@ describe('UserCallbackHandlerService', () => {
       const updateAndPublishAuthStateSpy = vi
         .spyOn(authStateService, 'updateAndPublishAuthState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(updateAndPublishAuthStateSpy).toHaveBeenCalledTimes(1);
       expect(updateAndPublishAuthStateSpy).toHaveBeenCalledWith({
         isAuthenticated: true,
@@ -223,6 +239,7 @@ describe('UserCallbackHandlerService', () => {
     });
 
     it('should call userService.getAndPersistUserDataInStore with correct params if autoUserInfo is true', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -249,10 +266,12 @@ describe('UserCallbackHandlerService', () => {
       const getAndPersistUserDataInStoreSpy = vi
         .spyOn(userService, 'getAndPersistUserDataInStore')
         .mockReturnValue(of({ user: 'some_data' }));
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(getAndPersistUserDataInStoreSpy).toHaveBeenCalledTimes(1);
       expect(getAndPersistUserDataInStoreSpy).toHaveBeenCalledWith(
         allConfigs[0],
@@ -265,6 +284,7 @@ describe('UserCallbackHandlerService', () => {
     });
 
     it('should call authStateService.updateAndPublishAuthState with correct params if autoUserInfo is true', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -296,10 +316,12 @@ describe('UserCallbackHandlerService', () => {
       const updateAndPublishAuthStateSpy = vi
         .spyOn(authStateService, 'updateAndPublishAuthState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(updateAndPublishAuthStateSpy).toHaveBeenCalledTimes(1);
       expect(updateAndPublishAuthStateSpy).toHaveBeenCalledWith({
         isAuthenticated: true,
@@ -311,6 +333,7 @@ describe('UserCallbackHandlerService', () => {
     });
 
     it('should call flowsDataService.setSessionState with correct params if user data is present and NOT refresh token', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -342,16 +365,19 @@ describe('UserCallbackHandlerService', () => {
       const setSessionStateSpy = vi
         .spyOn(flowsDataService, 'setSessionState')
         .mockReturnValue(undefined);
+      // Act
       const resultCallbackContext = await firstValueFrom(
         service.callbackUser(callbackContext, allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(setSessionStateSpy).toHaveBeenCalledTimes(1);
       expect(setSessionStateSpy).toHaveBeenCalledWith('mystate', allConfigs[0]);
       expect(resultCallbackContext).toEqual(callbackContext);
     });
 
     it('should call authStateService.publishUnauthorizedState with correct params if user info which are coming back are null', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -384,6 +410,7 @@ describe('UserCallbackHandlerService', () => {
         .spyOn(authStateService, 'updateAndPublishAuthState')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.callbackUser(callbackContext, allConfigs[0], allConfigs)
@@ -404,6 +431,7 @@ describe('UserCallbackHandlerService', () => {
     });
 
     it('should call resetAuthDataService.resetAuthorizationData if user info which are coming back are null', async () => {
+      // Arrange
       const svr = new StateValidationResult(
         'accesstoken',
         'idtoken',
@@ -436,6 +464,7 @@ describe('UserCallbackHandlerService', () => {
         .spyOn(resetAuthDataService, 'resetAuthorizationData')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.callbackUser(callbackContext, allConfigs[0], allConfigs)

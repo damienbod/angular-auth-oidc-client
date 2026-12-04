@@ -13,8 +13,10 @@ describe('useOfflineScopeWithSilentRenew', () => {
   });
 
   it('should return a warning when refresh tokens are used without offline_access', () => {
+    // Act
     const result = useOfflineScopeWithSilentRenew(createConfig());
 
+    // Assert
     expect(result).toEqual({
       result: false,
       messages: [
@@ -25,12 +27,14 @@ describe('useOfflineScopeWithSilentRenew', () => {
   });
 
   it('should return a positive result when the warning is disabled explicitly', () => {
+    // Act
     const result = useOfflineScopeWithSilentRenew(
       createConfig({
         disableRefreshTokenOfflineAccessScopeWarning: true,
       })
     );
 
+    // Assert
     expect(result).toEqual({
       result: true,
       messages: [],
@@ -39,12 +43,14 @@ describe('useOfflineScopeWithSilentRenew', () => {
   });
 
   it('should return a positive result when offline_access is included', () => {
+    // Act
     const result = useOfflineScopeWithSilentRenew(
       createConfig({
         scope: 'openid profile offline_access',
       })
     );
 
+    // Assert
     expect(result).toEqual({
       result: true,
       messages: [],

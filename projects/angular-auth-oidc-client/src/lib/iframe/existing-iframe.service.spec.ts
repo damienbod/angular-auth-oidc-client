@@ -35,8 +35,10 @@ describe('IFrameService', () => {
     });
 
     it('should return the iframe found on the parent window', () => {
+      // Act
       const result = service.getExistingIFrame('iframeId');
 
+      // Assert
       expect(result).toBe(iframe);
     });
   });
@@ -63,8 +65,10 @@ describe('IFrameService', () => {
     });
 
     it('should return null when accessing the parent window throws', () => {
+      // Act
       const result = service.getExistingIFrame('iframeId');
 
+      // Assert
       expect(result).toBeNull();
     });
   });
@@ -96,8 +100,10 @@ describe('IFrameService', () => {
     });
 
     it('should return the iframe found on the own window when the parent window has none', () => {
+      // Act
       const result = service.getExistingIFrame('iframeId');
 
+      // Assert
       expect(result).toBe(iframe);
     });
   });
@@ -126,8 +132,10 @@ describe('IFrameService', () => {
     });
 
     it('should return null when the elements with the identifier are not iframes', () => {
+      // Act
       const result = service.getExistingIFrame('iframeId');
 
+      // Assert
       expect(result).toBeNull();
     });
   });

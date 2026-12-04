@@ -5,8 +5,10 @@ import { ConsoleLoggerService } from './console-logger.service';
 
 describe('AbstractLoggerService', () => {
   it('should default to the ConsoleLoggerService without a provider', () => {
+    // Arrange
     TestBed.configureTestingModule({});
 
+    // Act & Assert
     expect(TestBed.inject(AbstractLoggerService)).toBeInstanceOf(
       ConsoleLoggerService
     );

@@ -59,11 +59,13 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('callbackHistoryAndResetJwtKeys', () => {
     it('should write authResult into the storage', async () => {
+      // Arrange
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(undefined as any);
@@ -85,6 +87,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of({ keys: [] } as JwtKeys)
       );
 
+      // Act
       await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           callbackContext,
@@ -93,6 +96,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(vi.mocked(storagePersistenceServiceSpy).mock.calls).toEqual([
         ['authnResult', DUMMY_AUTH_RESULT, allconfigs[0]],
         ['jwtKeys', { keys: [] }, allconfigs[0]],
@@ -102,6 +106,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should write refresh_token into the storage without reuse (refresh token rotation)', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         refresh_token: 'dummy_refresh_token',
         id_token: 'some-id-token',
@@ -123,6 +128,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of({ keys: [] } as JwtKeys)
       );
 
+      // Act
       await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           callbackContext,
@@ -131,6 +137,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(vi.mocked(storagePersistenceServiceSpy).mock.calls).toEqual([
         ['authnResult', DUMMY_AUTH_RESULT, allconfigs[0]],
         ['jwtKeys', { keys: [] }, allconfigs[0]],
@@ -140,6 +147,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should write refresh_token into the storage with reuse (without refresh token rotation)', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         refresh_token: 'dummy_refresh_token',
         id_token: 'some-id-token',
@@ -162,6 +170,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of({ keys: [] } as JwtKeys)
       );
 
+      // Act
       await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           callbackContext,
@@ -170,6 +179,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(vi.mocked(storagePersistenceServiceSpy).mock.calls).toEqual([
         ['authnResult', DUMMY_AUTH_RESULT, allconfigs[0]],
         ['reusable_refresh_token', 'dummy_refresh_token', allconfigs[0]],
@@ -180,6 +190,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should reset the browser history if historyCleanup is turned on and not in a renew process', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         id_token: 'some-id-token',
       };
@@ -201,6 +212,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of({ keys: [] } as JwtKeys)
       );
 
+      // Act
       await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           callbackContext,
@@ -209,10 +221,12 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(windowSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should return callbackContext with jwtkeys filled if everything works fine', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         id_token: 'some-id-token',
       };
@@ -231,6 +245,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of({ keys: [{ kty: 'henlo' } as JwtKey] } as JwtKeys)
       );
 
+      // Act
       const result = await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           callbackContext,
@@ -239,6 +254,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(result).toEqual({
         isRenewProcess: false,
         authResult: DUMMY_AUTH_RESULT,
@@ -247,6 +263,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should return error if no jwtKeys have been in the call --> keys are null', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         id_token: 'some-id-token',
       };
@@ -265,6 +282,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of(null as unknown as JwtKeys)
       );
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -282,6 +300,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should return error if no jwtKeys have been in the call --> keys throw an error', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         id_token: 'some-id-token',
       };
@@ -300,6 +319,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         throwError(() => new Error('error'))
       );
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -317,6 +337,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should return error if callbackContext.authresult has an error property filled', async () => {
+      // Arrange
       const callbackContext = {
         authResult: { error: 'someError' },
       } as CallbackContext;
@@ -327,6 +348,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         },
       ];
 
+      // Act & Assert
       try {
         await firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -344,6 +366,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should call resetAuthorizationData, reset nonce and authStateService in case of an error', async () => {
+      // Arrange
       const callbackContext = {
         authResult: { error: 'someError' },
         isRenewProcess: false,
@@ -364,6 +387,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         .spyOn(authStateService, 'updateAndPublishAuthState')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -385,6 +409,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should call authStateService.updateAndPublishAuthState with login required if the error is `login_required`', async () => {
+      // Arrange
       const callbackContext = {
         authResult: { error: 'login_required' },
         isRenewProcess: false,
@@ -405,6 +430,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         .spyOn(authStateService, 'updateAndPublishAuthState')
         .mockReturnValue(undefined);
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -428,6 +454,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should store jwtKeys', async () => {
+      // Arrange
       const DUMMY_AUTH_RESULT = {
         id_token: 'some-id-token',
       };
@@ -448,6 +475,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of(DUMMY_JWT_KEYS)
       );
 
+      // Act
       const callbackContext = await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           initialCallbackContext,
@@ -456,6 +484,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(storagePersistenceServiceSpy).toHaveBeenCalledTimes(2);
       expect(vi.mocked(storagePersistenceServiceSpy).mock.calls).toEqual([
         ['authnResult', DUMMY_AUTH_RESULT, allconfigs[0]],
@@ -466,6 +495,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should not store jwtKeys on error', async () => {
+      // Arrange
       const authResult = {
         id_token: 'some-id-token',
         access_token: 'some-access-token',
@@ -487,6 +517,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         throwError(() => new Error('Error'))
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -510,6 +541,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should fallback to stored jwtKeys on error', async () => {
+      // Arrange
       const authResult = {
         id_token: 'some-id-token',
         access_token: 'some-access-token',
@@ -532,6 +564,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         throwError(() => new Error('Error'))
       );
 
+      // Act
       const callbackContext = await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           initialCallbackContext,
@@ -540,6 +573,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(storagePersistenceServiceSpy).toHaveBeenCalledTimes(1);
       expect(storagePersistenceServiceSpy).toHaveBeenCalledWith(
         'jwtKeys',
@@ -549,6 +583,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
     });
 
     it('should throw error if no jwtKeys are stored', async () => {
+      // Arrange
       const authResult = {
         id_token: 'some-id-token',
         access_token: 'some-access-token',
@@ -566,6 +601,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         throwError(() => new Error('Error'))
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
@@ -580,6 +616,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
 
   describe('history clean up', () => {
     it('should not reset the browser history if historyCleanupOff is true', async () => {
+      // Arrange
       const callbackContext = {
         isRenewProcess: false,
         authResult: { id_token: 'some-id-token' },
@@ -598,6 +635,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of({ keys: [] } as JwtKeys)
       );
 
+      // Act
       await firstValueFrom(
         service.callbackHistoryAndResetJwtKeys(
           callbackContext,
@@ -606,6 +644,7 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(windowSpy).not.toHaveBeenCalled();
     });
   });

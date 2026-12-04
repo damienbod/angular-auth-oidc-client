@@ -25,11 +25,13 @@ describe('AutoLoginService ', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(autoLoginService).toBeTruthy();
   });
 
   describe('checkSavedRedirectRouteAndNavigate', () => {
     it('should do nothing if config is null', () => {
+      // Arrange
       const readSpy = vi
         .spyOn(storagePersistenceService, 'read')
         .mockReturnValue(undefined);
@@ -37,13 +39,16 @@ describe('AutoLoginService ', () => {
         .spyOn(router, 'navigateByUrl')
         .mockReturnValue(undefined as any);
 
+      // Act
       autoLoginService.checkSavedRedirectRouteAndNavigate(null);
 
+      // Assert
       expect(readSpy).not.toHaveBeenCalled();
       expect(routerSpy).not.toHaveBeenCalled();
     });
 
     it('should not navigate or delete the stored route when no route is saved', () => {
+      // Arrange
       const deleteSpy = vi
         .spyOn(storagePersistenceService, 'remove')
         .mockReturnValue(undefined);
@@ -54,10 +59,12 @@ describe('AutoLoginService ', () => {
         .spyOn(storagePersistenceService, 'read')
         .mockReturnValue(null);
 
+      // Act
       autoLoginService.checkSavedRedirectRouteAndNavigate({
         configId: 'configId1',
       });
 
+      // Assert
       expect(deleteSpy).not.toHaveBeenCalled();
       expect(routerSpy).not.toHaveBeenCalled();
       expect(readSpy).toHaveBeenCalledTimes(1);
@@ -67,6 +74,7 @@ describe('AutoLoginService ', () => {
     });
 
     it('should navigate to and delete the stored route when a route is saved', () => {
+      // Arrange
       const deleteSpy = vi
         .spyOn(storagePersistenceService, 'remove')
         .mockReturnValue(undefined);
@@ -77,10 +85,12 @@ describe('AutoLoginService ', () => {
         .spyOn(storagePersistenceService, 'read')
         .mockReturnValue('saved-route');
 
+      // Act
       autoLoginService.checkSavedRedirectRouteAndNavigate({
         configId: 'configId1',
       });
 
+      // Assert
       expect(deleteSpy).toHaveBeenCalledTimes(1);
 
       expect(deleteSpy).toHaveBeenCalledWith('redirect', {
@@ -97,25 +107,31 @@ describe('AutoLoginService ', () => {
 
   describe('saveRedirectRoute', () => {
     it('should do nothing if config is null', () => {
+      // Arrange
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(undefined as any);
 
+      // Act
       autoLoginService.saveRedirectRoute(null, 'some-route');
 
+      // Assert
       expect(writeSpy).not.toHaveBeenCalled();
     });
 
     it('should call storageService with correct params', () => {
+      // Arrange
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(undefined as any);
 
+      // Act
       autoLoginService.saveRedirectRoute(
         { configId: 'configId1' },
         'some-route'
       );
 
+      // Assert
       expect(writeSpy).toHaveBeenCalledTimes(1);
 
       expect(writeSpy).toHaveBeenCalledWith('redirect', 'some-route', {

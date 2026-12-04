@@ -18,11 +18,13 @@ describe('ClosestMatchingRouteService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('getConfigForClosestMatchingRoute', () => {
     it('should get best match for configured routes', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -39,15 +41,18 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://my-secure-url.com/',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toEqual(allConfigs[0]);
     });
 
     it('should get best match for configured routes - same route prefix', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -64,15 +69,18 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://my-secure-url.com/',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toEqual(allConfigs[0]);
     });
 
     it('should get best match for configured routes - main route', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -89,15 +97,18 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://first-route.com/',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toEqual(allConfigs[0]);
     });
 
     it('should get best match for configured routes - request route with params', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -114,15 +125,18 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://first-route.com/anyparam',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toEqual(allConfigs[0]);
     });
 
     it('should get best match for configured routes - configured route with params', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -139,15 +153,18 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://third-route.com/',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toBeNull();
     });
 
     it('should get best match for configured routes - configured route with wildcards no match', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -164,15 +181,18 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://first-route.com/test1/test2/test3',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toBeNull();
     });
 
     it('should get best match for configured routes - configured route with wildcards', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -189,27 +209,33 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'https://first-route.com/test1/test2/test',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toEqual(allConfigs[0]);
     });
 
     it('should treat a config without secureRoutes as having no routes', () => {
+      // Arrange
       const allConfigs = [{ configId: 'configId1' }];
+      // Act
       const { matchingConfig, matchingRoute } =
         service.getConfigIdForClosestMatchingRoute(
           'https://my-secure-url.com/',
           allConfigs
         );
 
+      // Assert
       expect(matchingConfig).toBeNull();
       expect(matchingRoute).toBeNull();
     });
 
     it('should get best match for configured routes - no config Id', () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -226,11 +252,13 @@ describe('ClosestMatchingRouteService', () => {
           ],
         },
       ];
+      // Act
       const { matchingConfig } = service.getConfigIdForClosestMatchingRoute(
         'blabla',
         allConfigs
       );
 
+      // Assert
       expect(matchingConfig).toBeNull();
     });
   });

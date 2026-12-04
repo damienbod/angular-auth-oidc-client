@@ -67,11 +67,13 @@ describe('SilentRenewService  ', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(silentRenewService).toBeTruthy();
   });
 
   describe('refreshSessionWithIFrameCompleted', () => {
     it('should be of type observable', () => {
+      // Assert
       expect(silentRenewService.refreshSessionWithIFrameCompleted$).toEqual(
         expect.any(Observable)
       );
@@ -80,36 +82,48 @@ describe('SilentRenewService  ', () => {
 
   describe('isSilentRenewConfigured', () => {
     it('should return true if refreshToken is configured false and silentRenew is configured true', () => {
+      // Arrange
       const config = { useRefreshToken: false, silentRenew: true };
+      // Act
       const result = silentRenewService.isSilentRenewConfigured(config);
 
+      // Assert
       expect(result).toBe(true);
     });
 
     it('should return false if refreshToken is configured true and silentRenew is configured true', () => {
+      // Arrange
       const config = { useRefreshToken: true, silentRenew: true };
+      // Act
       const result = silentRenewService.isSilentRenewConfigured(config);
 
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false if refreshToken is configured false and silentRenew is configured false', () => {
+      // Arrange
       const config = { useRefreshToken: false, silentRenew: false };
+      // Act
       const result = silentRenewService.isSilentRenewConfigured(config);
 
+      // Assert
       expect(result).toBe(false);
     });
   });
 
   describe('getOrCreateIframe', () => {
     it('should return iframe if iframe is truthy', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const mockIframe = { name: 'anything' } as HTMLIFrameElement;
 
       vi.spyOn(iFrameService, 'getExistingIFrame').mockReturnValue(mockIframe);
 
+      // Act
       const result = silentRenewService.getOrCreateIframe(config);
 
+      // Assert
       expect(result).toEqual(mockIframe);
       expect(iFrameService.getExistingIFrame).toHaveBeenCalledTimes(1);
       expect(iFrameService.getExistingIFrame).toHaveBeenCalledWith(
@@ -118,6 +132,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should add iframe to body if existing iframe is falsy', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
       vi.spyOn(iFrameService, 'getExistingIFrame').mockReturnValue(null);
@@ -125,8 +140,10 @@ describe('SilentRenewService  ', () => {
       const spy = vi
         .spyOn(iFrameService, 'addIFrameToWindowBody')
         .mockReturnValue({ name: 'anything' } as HTMLIFrameElement);
+      // Act
       const result = silentRenewService.getOrCreateIframe(config);
 
+      // Assert
       expect(result).toEqual({ name: 'anything' } as HTMLIFrameElement);
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledTimes(1);
@@ -185,6 +202,7 @@ describe('SilentRenewService  ', () => {
 
   describe('codeFlowCallbackSilentRenewIframe', () => {
     it('should call processSilentRenewCodeFlowCallback with correct arguments', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const allConfigs = [config];
       const spy = vi
@@ -205,6 +223,7 @@ describe('SilentRenewService  ', () => {
       const urlParts =
         'code=some-code&state=some-state&session_state=some-session-state';
 
+      // Act
       await firstValueFrom(
         silentRenewService.codeFlowCallbackSilentRenewIframe(
           [url, urlParts],
@@ -213,11 +232,13 @@ describe('SilentRenewService  ', () => {
         )
       );
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(expectedContext, config, allConfigs);
     });
 
     it('should throw error if url has error param and reset everything on error', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const allConfigs = [config];
       const spy = vi
@@ -238,6 +259,7 @@ describe('SilentRenewService  ', () => {
       const url = 'url-part-1';
       const urlParts = 'error=some_error';
 
+      // Act & Assert
       try {
         await firstValueFrom(
           silentRenewService.codeFlowCallbackSilentRenewIframe(
@@ -269,11 +291,13 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should keep the error_description of the url on the thrown error', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const allConfigs = [config];
       const url = 'url-part-1';
       const urlParts = 'error=some_error&error_description=some_description';
 
+      // Act & Assert
       try {
         await firstValueFrom(
           silentRenewService.codeFlowCallbackSilentRenewIframe(
@@ -363,6 +387,7 @@ describe('SilentRenewService  ', () => {
 
   describe('silentRenewEventHandler', () => {
     it('should return if no details is given', async () => {
+      // Arrange
       const isCurrentFlowCodeFlowSpy = vi
         .spyOn(flowHelper, 'isCurrentFlowCodeFlow')
         .mockReturnValue(false);
@@ -374,16 +399,20 @@ describe('SilentRenewService  ', () => {
       const eventData = { detail: null } as CustomEvent;
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
         allConfigs
       );
       await vi.advanceTimersByTimeAsync(1000);
+
+      // Assert
       expect(isCurrentFlowCodeFlowSpy).not.toHaveBeenCalled();
     });
 
     it('should call authorizedImplicitFlowCallback if current flow is not code flow', async () => {
+      // Arrange
       const isCurrentFlowCodeFlowSpy = vi
         .spyOn(flowHelper, 'isCurrentFlowCodeFlow')
         .mockReturnValue(false);
@@ -393,12 +422,15 @@ describe('SilentRenewService  ', () => {
       const eventData = { detail: 'detail' } as CustomEvent;
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
         allConfigs
       );
       await vi.advanceTimersByTimeAsync(1000);
+
+      // Assert
       expect(isCurrentFlowCodeFlowSpy).toHaveBeenCalled();
       expect(authorizedImplicitFlowCallbackSpy).toHaveBeenCalledTimes(1);
       expect(authorizedImplicitFlowCallbackSpy).toHaveBeenCalledWith(
@@ -409,6 +441,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should call codeFlowCallbackSilentRenewIframe if current flow is code flow', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       const codeFlowCallbackSilentRenewIframe = vi
         .spyOn(silentRenewService, 'codeFlowCallbackSilentRenewIframe')
@@ -416,12 +449,15 @@ describe('SilentRenewService  ', () => {
       const eventData = { detail: 'detail?detail2' } as CustomEvent;
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
         allConfigs
       );
       await vi.advanceTimersByTimeAsync(1000);
+
+      // Assert
       expect(codeFlowCallbackSilentRenewIframe).toHaveBeenCalledTimes(1);
       expect(codeFlowCallbackSilentRenewIframe).toHaveBeenCalledWith(
         ['detail', 'detail2'],
@@ -431,6 +467,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should not call authenticatedImplicitFlowCallback if current flow is code flow', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       vi.spyOn(
         silentRenewService,
@@ -442,16 +479,20 @@ describe('SilentRenewService  ', () => {
       const eventData = { detail: 'detail?detail2' } as CustomEvent;
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
         allConfigs
       );
       await vi.advanceTimersByTimeAsync(1000);
+
+      // Assert
       expect(authenticatedImplicitFlowCallbackSpy).not.toHaveBeenCalled();
     });
 
     it('should call next on refreshSessionWithIFrameCompleted with callbackcontext', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       vi.spyOn(
         silentRenewService,
@@ -469,6 +510,7 @@ describe('SilentRenewService  ', () => {
         (completed) => (result = completed)
       );
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
@@ -476,6 +518,7 @@ describe('SilentRenewService  ', () => {
       );
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(result).toEqual({
         success: true,
         authResult: { id_token: 'test-token', access_token: 'test-access' },
@@ -484,6 +527,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should log and call flowsDataService.resetSilentRenewRunning in case of an error', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       vi.spyOn(
         silentRenewService,
@@ -498,17 +542,21 @@ describe('SilentRenewService  ', () => {
       const allConfigs = [{ configId: 'configId1' }];
       const eventData = { detail: 'detail?detail2' } as CustomEvent;
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
         allConfigs
       );
       await vi.advanceTimersByTimeAsync(1000);
+
+      // Assert
       expect(resetSilentRenewRunningSpy).toHaveBeenCalledTimes(1);
       expect(logErrorSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should call next on refreshSessionWithIFrameCompleted with success false and the error message in case of an error', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       vi.spyOn(
         silentRenewService,
@@ -522,6 +570,7 @@ describe('SilentRenewService  ', () => {
         (completed) => (result = completed)
       );
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
@@ -529,6 +578,7 @@ describe('SilentRenewService  ', () => {
       );
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(result).toEqual({
         success: false,
         configId: 'configId1',
@@ -537,6 +587,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should emit the error of the silent renew callback url on refreshSessionWithIFrameCompleted', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       const eventData = {
         detail:
@@ -549,6 +600,7 @@ describe('SilentRenewService  ', () => {
         (completed) => (result = completed)
       );
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
@@ -556,6 +608,7 @@ describe('SilentRenewService  ', () => {
       );
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(result).toEqual({
         success: false,
         configId: 'configId1',
@@ -564,6 +617,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should emit the error description of the silent renew callback url on refreshSessionWithIFrameCompleted', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
       const eventData = {
         detail:
@@ -576,6 +630,7 @@ describe('SilentRenewService  ', () => {
         (completed) => (result = completed)
       );
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
@@ -583,6 +638,7 @@ describe('SilentRenewService  ', () => {
       );
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(result).toEqual({
         success: false,
         configId: 'configId1',
@@ -592,6 +648,7 @@ describe('SilentRenewService  ', () => {
     });
 
     it('should emit a non error rejection as error message on refreshSessionWithIFrameCompleted', async () => {
+      // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
       vi.spyOn(
         implicitFlowCallbackService,
@@ -605,6 +662,7 @@ describe('SilentRenewService  ', () => {
         (completed) => (result = completed)
       );
 
+      // Act
       silentRenewService.silentRenewEventHandler(
         eventData,
         allConfigs[0],
@@ -612,6 +670,7 @@ describe('SilentRenewService  ', () => {
       );
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(result).toEqual({
         success: false,
         configId: 'configId1',

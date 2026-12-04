@@ -53,11 +53,13 @@ describe('StateValidationCallbackHandlerService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('callbackStateValidation', () => {
     it('should return callbackContext with validationResult if validationResult is valid', async () => {
+      // Arrange
       vi.spyOn(
         stateValidationService,
         'getValidatedStateResult'
@@ -68,6 +70,7 @@ describe('StateValidationCallbackHandlerService', () => {
         } as StateValidationResult)
       );
       const allConfigs = [{ configId: 'configId1' }];
+      // Act
       const newCallbackContext = await firstValueFrom(
         service.callbackStateValidation(
           {} as CallbackContext,
@@ -76,6 +79,7 @@ describe('StateValidationCallbackHandlerService', () => {
         )
       );
 
+      // Assert
       expect(newCallbackContext).toEqual({
         validationResult: {
           idToken: 'idTokenJustForTesting',
@@ -85,6 +89,7 @@ describe('StateValidationCallbackHandlerService', () => {
     });
 
     it('should log error in case of an error', async () => {
+      // Arrange
       vi.spyOn(
         stateValidationService,
         'getValidatedStateResult'
@@ -99,6 +104,7 @@ describe('StateValidationCallbackHandlerService', () => {
         .mockReturnValue(undefined);
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.callbackStateValidation(
@@ -118,6 +124,7 @@ describe('StateValidationCallbackHandlerService', () => {
     });
 
     it('should call resetAuthDataService.resetAuthorizationData and authStateService.updateAndPublishAuthState in case of an error', async () => {
+      // Arrange
       vi.spyOn(
         stateValidationService,
         'getValidatedStateResult'
@@ -136,6 +143,7 @@ describe('StateValidationCallbackHandlerService', () => {
         .mockReturnValue(undefined);
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.callbackStateValidation(

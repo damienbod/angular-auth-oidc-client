@@ -34,16 +34,21 @@ describe('Redirect Service Tests', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
     expect(myDocument).toBeTruthy();
   });
 
   it('should set the window location href on redirectTo', () => {
+    // Arrange
     const spy = vi
       .spyOn(myDocument.location, 'href', 'set')
       .mockReturnValue(undefined);
 
+    // Act
     service.redirectTo('anyurl');
+
+    // Assert
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith('anyurl');
   });

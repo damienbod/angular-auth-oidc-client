@@ -101,52 +101,63 @@ describe('JwkExtractor', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(service).toBeTruthy();
   });
 
   describe('extractJwk', () => {
     it('should throw error if no keys are present in array', () => {
+      // Act & Assert
       expect(() => {
         service.extractJwk([]);
       }).toThrow(JwkExtractorInvalidArgumentError);
     });
 
     it('should throw error if spec.kid is present, but no key was matching', () => {
+      // Act & Assert
       expect(() => {
         service.extractJwk(keys, { kid: 'doot' });
       }).toThrow(JwkExtractorNoMatchingKeysError);
     });
 
     it('should throw error if spec.use is present, but no key was matching', () => {
+      // Act & Assert
       expect(() => {
         service.extractJwk(keys, { use: 'blorp' });
       }).toThrow(JwkExtractorNoMatchingKeysError);
     });
 
     it('should not throw error if no key is matching when throwOnEmpty is false', () => {
+      // Act
       const result = service.extractJwk(keys, { use: 'blorp' }, false);
 
+      // Assert
       expect(result.length).toEqual(0);
     });
 
     it('should throw error if multiple keys are present, and spec is not present', () => {
+      // Act & Assert
       expect(() => {
         service.extractJwk(keys);
       }).toThrow(JwkExtractorSeveralMatchingKeysError);
     });
 
     it('should return array of keys matching spec.kid', () => {
+      // Act
       const extracted = service.extractJwk(keys, {
         kid: '5626CE6A8F4F5FCD79C6642345282CA76D337548RS256',
       });
 
+      // Assert
       expect(extracted.length).toEqual(3);
       expect(extracted).toContain(key1);
       expect(extracted).toContain(key8);
       expect(extracted).toContain(key9);
 
+      // Act
       const extracted2 = service.extractJwk(keys, { kid: 'boop' });
 
+      // Assert
       expect(extracted2.length).toEqual(6);
       expect(extracted2).toContain(key2);
       expect(extracted2).toContain(key3);
@@ -157,8 +168,10 @@ describe('JwkExtractor', () => {
     });
 
     it('should return array of keys matching spec.use', () => {
+      // Act
       const extracted = service.extractJwk(keys, { use: 'sig' });
 
+      // Assert
       expect(extracted.length).toEqual(6);
       expect(extracted).toContain(key1);
       expect(extracted).toContain(key4);
@@ -167,31 +180,39 @@ describe('JwkExtractor', () => {
       expect(extracted).toContain(key8);
       expect(extracted).toContain(key9);
 
+      // Act
       const extracted2 = service.extractJwk(keys, { use: 'enc' });
 
+      // Assert
       expect(extracted2.length).toEqual(2);
       expect(extracted2).toContain(key3);
       expect(extracted2).toContain(key7);
     });
 
     it('should return array of keys matching the combination of spec.use and spec.kid', () => {
+      // Act
       const extracted = service.extractJwk(keys, { kid: 'boop', use: 'sig' });
 
+      // Assert
       expect(extracted.length).toEqual(3);
       expect(extracted).toContain(key4);
       expect(extracted).toContain(key5);
       expect(extracted).toContain(key6);
 
+      // Act
       const extracted2 = service.extractJwk(keys, { kid: 'boop', use: 'enc' });
 
+      // Assert
       expect(extracted2.length).toEqual(2);
       expect(extracted2).toContain(key3);
       expect(extracted2).toContain(key7);
     });
 
     it('should return array of keys matching spec.kty', () => {
+      // Act
       const extracted = service.extractJwk(keys, { kty: 'RSA' });
 
+      // Assert
       expect(extracted.length).toEqual(5);
       expect(extracted).toContain(key1);
       expect(extracted).toContain(key2);
@@ -199,8 +220,10 @@ describe('JwkExtractor', () => {
       expect(extracted).toContain(key4);
       expect(extracted).toContain(key5);
 
+      // Act
       const extracted2 = service.extractJwk(keys, { kty: 'EC' });
 
+      // Assert
       expect(extracted2.length).toEqual(4);
       expect(extracted2).toContain(key6);
       expect(extracted2).toContain(key7);
@@ -209,20 +232,26 @@ describe('JwkExtractor', () => {
     });
 
     it('should return array of keys matching the combination of spec.kty and spec.use', () => {
+      // Act
       const extracted = service.extractJwk(keys, { kty: 'RSA', use: 'enc' });
 
+      // Assert
       expect(extracted.length).toEqual(1);
       expect(extracted).toContain(key3);
 
+      // Act
       const extracted2 = service.extractJwk(keys, { kty: 'EC', use: 'sig' });
 
+      // Assert
       expect(extracted2.length).toEqual(3);
       expect(extracted2).toContain(key6);
       expect(extracted2).toContain(key8);
       expect(extracted2).toContain(key9);
 
+      // Act
       const extracted3 = service.extractJwk(keys, { kty: 'EC', use: 'enc' });
 
+      // Assert
       expect(extracted3.length).toEqual(1);
       expect(extracted3).toContain(key7);
     });
