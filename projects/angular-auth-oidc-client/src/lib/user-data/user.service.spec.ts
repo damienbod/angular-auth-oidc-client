@@ -9,7 +9,10 @@ import { OpenIdConfiguration } from '../config/openid-configuration';
 import { LoggerService } from '../logging/services/logger.service';
 import { EventTypes } from '../public-events/event-types';
 import { PublicEventsService } from '../public-events/public-events.service';
-import { StoragePersistenceService } from '../storage/storage-persistence.service';
+import {
+  StorageKeys,
+  StoragePersistenceService,
+} from '../storage/storage-persistence.service';
 import { FlowHelper } from '../utils/flowHelper/flow-helper.service';
 import { PlatformProvider } from '../utils/platform-provider/platform.provider';
 import { TokenHelperService } from '../utils/tokenHelper/token-helper.service';
@@ -21,6 +24,8 @@ const DUMMY_USER_DATA = {
   preferred_username: 'john@test.com',
   organization: 'testing',
 };
+
+type StoredValues = Partial<Record<StorageKeys, unknown>>;
 
 describe('User Service', () => {
   let loggerService: LoggerService;
@@ -63,29 +68,27 @@ describe('User Service', () => {
     return emissions;
   }
 
-  function mockAuthWellKnownEndPoints(authWellKnownEndPoints: any): void {
+  function mockStoredValues(values: StoredValues): void {
     vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-      (...args: any[]) => {
-        if (args[0] === 'authWellKnownEndPoints') {
-          return authWellKnownEndPoints;
-        }
-
-        return undefined;
-      }
+      (key: StorageKeys) => values[key]
     );
   }
 
   function mockUserInfoResponse(
-    response: Observable<any>
+    response: Observable<unknown>,
+    storedUserData?: unknown
   ): MockInstance<DataService['get']> {
-    mockAuthWellKnownEndPoints({ userInfoEndpoint: 'userInfoEndpoint' });
+    mockStoredValues({
+      authWellKnownEndPoints: { userInfoEndpoint: 'userInfoEndpoint' },
+      userData: storedUserData,
+    });
 
     return vi.spyOn(dataService, 'get').mockReturnValue(response);
   }
 
   function getUserDataFromServer(
-    decodedIdToken: any = { sub: DUMMY_USER_DATA.sub }
-  ): Promise<any> {
+    decodedIdToken: unknown = { sub: DUMMY_USER_DATA.sub }
+  ): Promise<unknown> {
     const config = {
       responseType: 'code',
       configId: 'configId1',
@@ -103,31 +106,40 @@ describe('User Service', () => {
   }
 
   it('should create', () => {
+    // Assert
     expect(userService).toBeTruthy();
   });
 
   it('should expose userData$ as an observable', () => {
-    expect(userService.userData$).toEqual(expect.any(Observable));
+    // Act
+    const userData$ = userService.userData$;
+
+    // Assert
+    expect(userData$).toEqual(expect.any(Observable));
   });
 
   describe('getAndPersistUserDataInStore', () => {
     it('should decode the stored id token when no id token and decoded token are passed', async () => {
+      // Arrange
       const config = {
         responseType: 'notcode',
         configId: 'configId1',
       } as OpenIdConfiguration;
       const decodedFromStorage = { sub: 'storedSub' };
+      const getPayloadSpy = vi
+        .spyOn(tokenHelperService, 'getPayloadFromToken')
+        .mockReturnValue(decodedFromStorage);
 
       vi.spyOn(storagePersistenceService, 'getIdToken').mockReturnValue(
         'storedIdToken'
       );
-      const getPayloadSpy = vi
-        .spyOn(tokenHelperService, 'getPayloadFromToken')
-        .mockReturnValue(decodedFromStorage);
+
+      // Act
       const result = await firstValueFrom(
         userService.getAndPersistUserDataInStore(config, [config])
       );
 
+      // Assert
       expect(getPayloadSpy).toHaveBeenCalledWith(
         'storedIdToken',
         false,
@@ -137,15 +149,15 @@ describe('User Service', () => {
     });
 
     it('should ask the server for user data even if data is stored when isRenewProcess is not passed', async () => {
+      // Arrange
       const config = {
         responseType: 'code',
         configId: 'configId1',
       } as OpenIdConfiguration;
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        'userDataInStore'
-      );
-      const spy = mockUserInfoResponse(of(DUMMY_USER_DATA));
+      mockUserInfoResponse(of(DUMMY_USER_DATA), 'userDataInStore');
+
+      // Act
       const result = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -156,24 +168,24 @@ describe('User Service', () => {
         )
       );
 
-      expect(spy).toHaveBeenCalled();
+      // Assert
+      expect(dataService.get).toHaveBeenCalled();
       expect(result).toEqual(DUMMY_USER_DATA);
     });
 
     it('should return the decoded id token passed as argument if the current flow is not id token or code flow', async () => {
+      // Arrange
       const isRenewProcess = false;
       const idToken = '';
       const decodedIdToken = 'decodedIdToken';
-      const userDataInstore = '';
       const config = {
         responseType: 'notcode',
         configId: 'configId1',
       } as OpenIdConfiguration;
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
-      );
+      mockStoredValues({ userData: '' });
 
+      // Act
       const token = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -184,24 +196,24 @@ describe('User Service', () => {
         )
       );
 
+      // Assert
       expect(decodedIdToken).toBe(token);
     });
 
     it('should store the decoded id token as user data if the current flow is not id token or code flow', async () => {
+      // Arrange
       const isRenewProcess = false;
       const idToken = '';
       const decodedIdToken = 'decodedIdToken';
-      const userDataInstore = '';
       const config = {
         responseType: 'notcode',
         configId: 'configId1',
       } as OpenIdConfiguration;
+      const writeSpy = vi.spyOn(storagePersistenceService, 'write');
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
-      );
-      vi.spyOn(userService, 'setUserDataToStore').mockReturnValue(undefined);
+      mockStoredValues({ userData: '' });
 
+      // Act
       const token = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -212,11 +224,13 @@ describe('User Service', () => {
         )
       );
 
+      // Assert
       expect(decodedIdToken).toBe(token);
-      expect(userService.setUserDataToStore).toHaveBeenCalled();
+      expect(writeSpy).toHaveBeenCalledWith('userData', decodedIdToken, config);
     });
 
     it('should return existing user data from storage during a renew process', async () => {
+      // Arrange
       const isRenewProcess = true;
       const idToken = '';
       const decodedIdToken = 'decodedIdToken';
@@ -225,11 +239,11 @@ describe('User Service', () => {
         responseType: 'code',
         configId: 'configId1',
       } as OpenIdConfiguration;
+      const getSpy = vi.spyOn(dataService, 'get');
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
-      );
+      mockStoredValues({ userData: userDataInstore });
 
+      // Act
       const token = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -240,24 +254,25 @@ describe('User Service', () => {
         )
       );
 
+      // Assert
       expect(userDataInstore).toBe(token);
+      expect(getSpy).not.toHaveBeenCalled();
     });
 
     it('should request user data from the server when not in a renew process', async () => {
+      // Arrange
       const isRenewProcess = false;
       const idToken = '';
       const decodedIdToken = { sub: DUMMY_USER_DATA.sub };
-      const userDataInstore = '';
       const userDataFromSts = DUMMY_USER_DATA;
       const config = {
         responseType: 'code',
         configId: 'configId1',
       } as OpenIdConfiguration;
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
-      );
-      const spy = mockUserInfoResponse(of(userDataFromSts));
+      mockUserInfoResponse(of(userDataFromSts), '');
+
+      // Act
       const token = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -268,31 +283,29 @@ describe('User Service', () => {
         )
       );
 
+      // Assert
       expect(userDataFromSts).toEqual(token);
-      expect(spy).toHaveBeenCalled();
+      expect(dataService.get).toHaveBeenCalled();
     });
 
     it(`should request user data from the server and log it when not in a renew process`, async () => {
+      // Arrange
       const isRenewProcess = false;
       const idToken = '';
       const decodedIdToken = { sub: DUMMY_USER_DATA.sub };
-      const userDataInstore = '';
       const userDataFromSts = DUMMY_USER_DATA;
       const config = {
         responseType: 'code',
         configId: 'configId1',
       } as OpenIdConfiguration;
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
-      );
-      const spy = mockUserInfoResponse(of(userDataFromSts));
-
+      mockUserInfoResponse(of(userDataFromSts), '');
       vi.spyOn(loggerService, 'logDebug').mockReturnValue(undefined);
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
         'accessToken'
       );
 
+      // Act
       const token = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -303,32 +316,33 @@ describe('User Service', () => {
         )
       );
 
+      // Assert
       expect(userDataFromSts).toEqual(token);
-      expect(spy).toHaveBeenCalled();
+      expect(dataService.get).toHaveBeenCalled();
       expect(loggerService.logDebug).toHaveBeenCalled();
     });
 
     it(`should throw an error when the server returns no user data and not in a renew process`, async () => {
+      // Arrange
       const isRenewProcess = false;
       const idToken = '';
       const decodedIdToken = { sub: 'decodedIdToken' };
-      const userDataInstore = '';
       const userDataFromSts = null;
       const config = {
         responseType: 'code',
         configId: 'configId1',
       } as OpenIdConfiguration;
-
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
+      const spyGetIdentityUserData = mockUserInfoResponse(
+        of(userDataFromSts),
+        ''
       );
-      const spyGetIdentityUserData = mockUserInfoResponse(of(userDataFromSts));
 
       vi.spyOn(loggerService, 'logDebug').mockReturnValue(undefined);
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
         'accessToken'
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           userService.getAndPersistUserDataInStore(
@@ -340,15 +354,14 @@ describe('User Service', () => {
           )
         )
       ).rejects.toThrow('Received no user data, request failed');
-
       expect(spyGetIdentityUserData).toHaveBeenCalled();
     });
 
     it(`should request user data from the server during a renew process when renewUserInfoAfterTokenRenew is set`, async () => {
+      // Arrange
       const isRenewProcess = true;
       const idToken = '';
       const decodedIdToken = { sub: DUMMY_USER_DATA.sub };
-      const userDataInstore = 'userDataInStore';
       const userDataFromSts = DUMMY_USER_DATA;
       const config = {
         responseType: 'code',
@@ -356,10 +369,9 @@ describe('User Service', () => {
         configId: 'configId1',
       } as OpenIdConfiguration;
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        userDataInstore
-      );
-      const spy = mockUserInfoResponse(of(userDataFromSts));
+      mockUserInfoResponse(of(userDataFromSts), 'userDataInStore');
+
+      // Act
       const token = await firstValueFrom(
         userService.getAndPersistUserDataInStore(
           config,
@@ -370,51 +382,58 @@ describe('User Service', () => {
         )
       );
 
+      // Assert
       expect(userDataFromSts).toEqual(token);
-      expect(spy).toHaveBeenCalled();
+      expect(dataService.get).toHaveBeenCalled();
     });
   });
 
   describe('getUserDataFromStore', () => {
     it('should return null without reading storage when config is null', () => {
-      const readSpy = vi.spyOn(storagePersistenceService, 'read');
+      // Arrange
+      vi.spyOn(storagePersistenceService, 'read');
+
+      // Act
       const result = userService.getUserDataFromStore(null);
 
+      // Assert
       expect(result).toBeNull();
-      expect(readSpy).not.toHaveBeenCalled();
+      expect(storagePersistenceService.read).not.toHaveBeenCalled();
     });
 
-    it('should return null if there is not data', () => {
-      const config = { configId: 'configId1' };
-      const result = userService.getUserDataFromStore(config);
+    it('should return null if there is no data', () => {
+      // Act
+      const result = userService.getUserDataFromStore({
+        configId: 'configId1',
+      });
 
+      // Assert
       expect(result).toBeNull();
     });
 
     it('should return value if there is data', () => {
+      // Arrange
       const config = { configId: 'configId1' };
 
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'userData') {
-            return 'userData';
-          }
+      mockStoredValues({ userData: 'userData' });
 
-          return undefined;
-        }
-      );
+      // Act
       const result = userService.getUserDataFromStore(config);
 
+      // Assert
       expect(result).toBeTruthy();
     });
   });
 
   describe('setUserDataToStore', () => {
     it('should publish an empty configId when the single config has no configId', () => {
+      // Arrange
       const emissions = recordUserDataEmissions();
 
+      // Act
       userService.setUserDataToStore('userData', {}, [{}]);
 
+      // Assert
       expect(emissions).toEqual([
         {
           userData: 'userData',
@@ -424,17 +443,20 @@ describe('User Service', () => {
     });
 
     it('should publish null user data and an empty configId for other configs without stored data or configId', () => {
+      // Arrange
       const currentConfig = { configId: 'configId1' };
       const otherConfig = {};
       const emissions = recordUserDataEmissions();
 
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue(undefined);
 
+      // Act
       userService.setUserDataToStore('userData', currentConfig, [
         currentConfig,
         otherConfig,
       ]);
 
+      // Assert
       expect(emissions).toEqual([
         {
           userData: null,
@@ -447,22 +469,29 @@ describe('User Service', () => {
     });
 
     it('should set userData in storagePersistenceService', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const spy = vi
         .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
+        .mockReturnValue(true);
 
+      // Act
       userService.setUserDataToStore('userDataForTest', config, [config]);
+
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith('userData', 'userDataForTest', config);
     });
 
     it('should emit the user data when it is set', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const emissions = recordUserDataEmissions();
 
+      // Act
       userService.setUserDataToStore('userDataForTest', config, [config]);
 
+      // Assert
       expect(emissions).toEqual([
         {
           userData: 'userDataForTest',
@@ -472,15 +501,17 @@ describe('User Service', () => {
     });
 
     it('should fire an event when user data is set', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const spy = vi
         .spyOn(eventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
+      // Act
       userService.setUserDataToStore('userDataForTest', config, [config]);
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
-
       expect(spy).toHaveBeenCalledWith(EventTypes.UserDataChanged, {
         configId: 'configId1',
         userData: 'userDataForTest',
@@ -489,25 +520,30 @@ describe('User Service', () => {
   });
 
   describe('resetUserDataInStore', () => {
-    it('should reset userData sets null in storagePersistenceService', () => {
+    it('should remove userData from storagePersistenceService', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const spy = vi
         .spyOn(storagePersistenceService, 'remove')
         .mockReturnValue(undefined);
 
+      // Act
       userService.resetUserDataInStore(config, [config]);
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
-
       expect(spy).toHaveBeenCalledWith('userData', config);
     });
 
     it('should emit null when user data is reset', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const emissions = recordUserDataEmissions();
 
+      // Act
       userService.resetUserDataInStore(config, [config]);
 
+      // Assert
       expect(emissions).toEqual([
         {
           userData: null,
@@ -517,15 +553,17 @@ describe('User Service', () => {
     });
 
     it('should fire an event with null when user data is reset', () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const spy = vi
         .spyOn(eventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
+      // Act
       userService.resetUserDataInStore(config, [config]);
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
-
       expect(spy).toHaveBeenCalledWith(EventTypes.UserDataChanged, {
         configId: 'configId1',
         userData: null,
@@ -535,28 +573,32 @@ describe('User Service', () => {
 
   describe('publishUserDataIfExists', () => {
     it('should do nothing if no userData is stored', () => {
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue('');
+      // Arrange
+      mockStoredValues({ userData: '' });
       const emissions = recordUserDataEmissions();
       const eventSpy = vi
         .spyOn(eventsService, 'fireEvent')
         .mockReturnValue(undefined);
       const config = { configId: 'configId1' };
 
+      // Act
       userService.publishUserDataIfExists(config, [config]);
 
+      // Assert
       expect(emissions).toEqual([]);
       expect(eventSpy).not.toHaveBeenCalled();
     });
 
     it('should emit user data if it exists with a single config', () => {
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        'something'
-      );
+      // Arrange
+      mockStoredValues({ userData: 'something' });
       const config = { configId: 'configId1' };
       const emissions = recordUserDataEmissions();
 
+      // Act
       userService.publishUserDataIfExists(config, [config]);
 
+      // Assert
       expect(emissions).toEqual([
         {
           userData: 'something',
@@ -566,16 +608,17 @@ describe('User Service', () => {
     });
 
     it('should emit user data if it exists with multiple configs', () => {
+      // Arrange
       const allConfigs = [{ configId: 'configId1' }, { configId: 'configId2' }];
       const emissions = recordUserDataEmissions();
 
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'userData' && args[1] === allConfigs[0]) {
+        (key: StorageKeys, config: OpenIdConfiguration) => {
+          if (key === 'userData' && config === allConfigs[0]) {
             return 'somethingForConfig1';
           }
 
-          if (args[0] === 'userData' && args[1] === allConfigs[1]) {
+          if (key === 'userData' && config === allConfigs[1]) {
             return 'somethingForConfig2';
           }
 
@@ -583,8 +626,10 @@ describe('User Service', () => {
         }
       );
 
+      // Act
       userService.publishUserDataIfExists(allConfigs[0], allConfigs);
 
+      // Assert
       expect(emissions).toEqual([
         {
           userData: null,
@@ -597,19 +642,19 @@ describe('User Service', () => {
     });
 
     it('should fire UserDataChanged if user data exists', () => {
+      // Arrange
       const allConfigs = [{ configId: 'configId1' }, { configId: 'configId2' }];
 
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
-        'something'
-      );
+      mockStoredValues({ userData: 'something' });
       const eventSpy = vi
         .spyOn(eventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
+      // Act
       userService.publishUserDataIfExists(allConfigs[0], allConfigs);
 
+      // Assert
       expect(eventSpy).toHaveBeenCalledTimes(1);
-
       expect(eventSpy).toHaveBeenCalledWith(EventTypes.UserDataChanged, {
         configId: 'configId1',
         userData: 'something',
@@ -619,9 +664,11 @@ describe('User Service', () => {
 
   describe('user data sub validation', () => {
     it('should reject user data from the server when the id token has no sub', async () => {
+      // Arrange
       mockUserInfoResponse(of(DUMMY_USER_DATA));
       const removeSpy = vi.spyOn(storagePersistenceService, 'remove');
 
+      // Act & Assert
       await expect(getUserDataFromServer({ sub: '' })).rejects.toThrow(
         'Received no user data, request failed'
       );
@@ -629,9 +676,11 @@ describe('User Service', () => {
     });
 
     it('should reject user data from the server when it has no sub', async () => {
+      // Arrange
       mockUserInfoResponse(of({ ...DUMMY_USER_DATA, sub: '' }));
       const removeSpy = vi.spyOn(storagePersistenceService, 'remove');
 
+      // Act & Assert
       await expect(getUserDataFromServer()).rejects.toThrow(
         'Received no user data, request failed'
       );
@@ -639,6 +688,7 @@ describe('User Service', () => {
     });
 
     it('should log, warn and reset user data when the id token sub and user data sub do not match', async () => {
+      // Arrange
       mockUserInfoResponse(of({ ...DUMMY_USER_DATA, sub: 'something2' }));
       const debugSpy = vi
         .spyOn(loggerService, 'logDebug')
@@ -649,10 +699,10 @@ describe('User Service', () => {
       const removeSpy = vi.spyOn(storagePersistenceService, 'remove');
       const writeSpy = vi.spyOn(storagePersistenceService, 'write');
 
+      // Act & Assert
       await expect(getUserDataFromServer({ sub: 'something' })).rejects.toThrow(
         'Received no user data, request failed'
       );
-
       expect(debugSpy).toHaveBeenCalledWith(
         expect.objectContaining({ configId: 'configId1' }),
         'validateUserDataSubIdToken failed',
@@ -668,10 +718,15 @@ describe('User Service', () => {
     });
 
     it('should store user data from the server when the subs match', async () => {
-      mockUserInfoResponse(of(DUMMY_USER_DATA));
+      // Arrange
       const writeSpy = vi.spyOn(storagePersistenceService, 'write');
+
+      mockUserInfoResponse(of(DUMMY_USER_DATA));
+
+      // Act
       const result = await getUserDataFromServer();
 
+      // Assert
       expect(result).toEqual(DUMMY_USER_DATA);
       expect(writeSpy).toHaveBeenCalledWith(
         'userData',
@@ -683,13 +738,15 @@ describe('User Service', () => {
 
   describe('requesting user data from the server', () => {
     it('should throw if no authWellKnownEndPoints are set', async () => {
+      // Arrange
       const spy = vi.spyOn(dataService, 'get');
 
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
         'accessToken'
       );
-      mockAuthWellKnownEndPoints(null);
+      mockStoredValues({ authWellKnownEndPoints: null });
 
+      // Act & Assert
       await expect(getUserDataFromServer()).rejects.toThrow(
         'authWellKnownEndpoints is undefined'
       );
@@ -697,13 +754,15 @@ describe('User Service', () => {
     });
 
     it('should throw if no userInfoEndpoint is set', async () => {
+      // Arrange
       const spy = vi.spyOn(dataService, 'get');
 
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
         'accessToken'
       );
-      mockAuthWellKnownEndPoints({ userInfoEndpoint: null });
+      mockStoredValues({ authWellKnownEndPoints: { userInfoEndpoint: null } });
 
+      // Act & Assert
       await expect(getUserDataFromServer()).rejects.toThrow(
         'authWellKnownEndpoints.userinfo_endpoint is undefined'
       );
@@ -711,13 +770,16 @@ describe('User Service', () => {
     });
 
     it('should get userData if authwell and userInfoEndpoint is set', async () => {
+      // Arrange
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
         'accessToken'
       );
       const spy = mockUserInfoResponse(of(DUMMY_USER_DATA));
 
+      // Act
       await getUserDataFromServer();
 
+      // Assert
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(
         'userInfoEndpoint',
@@ -726,7 +788,8 @@ describe('User Service', () => {
       );
     });
 
-    it('should retry once', async () => {
+    it('should succeed when the first request fails and the retry succeeds', async () => {
+      // Arrange
       mockUserInfoResponse(
         createRetriableStream(
           throwError(() => new Error('Error')),
@@ -734,12 +797,15 @@ describe('User Service', () => {
         )
       );
 
+      // Act
       const res = await getUserDataFromServer();
 
+      // Assert
       expect(res).toEqual(DUMMY_USER_DATA);
     });
 
-    it('should retry twice', async () => {
+    it('should succeed when the first two requests fail and the second retry succeeds', async () => {
+      // Arrange
       mockUserInfoResponse(
         createRetriableStream(
           throwError(() => new Error('Error')),
@@ -748,12 +814,15 @@ describe('User Service', () => {
         )
       );
 
+      // Act
       const res = await getUserDataFromServer();
 
+      // Assert
       expect(res).toEqual(DUMMY_USER_DATA);
     });
 
     it('should fail after three tries', async () => {
+      // Arrange
       mockUserInfoResponse(
         createRetriableStream(
           throwError(() => new Error('Error')),
@@ -763,6 +832,7 @@ describe('User Service', () => {
         )
       );
 
+      // Act & Assert
       await expect(getUserDataFromServer()).rejects.toThrow('Error');
     });
   });
