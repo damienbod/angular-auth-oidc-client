@@ -124,6 +124,7 @@ describe('CheckSessionService', () => {
   }
 
   it('should create', () => {
+    // Assert
     expect(checkSessionService).toBeTruthy();
   });
 
@@ -277,16 +278,22 @@ describe('CheckSessionService', () => {
 
   describe('serverStateChanged', () => {
     it('should return false if startCheckSession is not configured', () => {
+      // Arrange
       const config = { startCheckSession: false, configId: 'configId1' };
+      // Act
       const result = checkSessionService.serverStateChanged(config);
 
+      // Assert
       expect(result).toBeFalsy();
     });
 
     it('should return false if no changed check session message was received', () => {
+      // Arrange
       const config = { startCheckSession: true, configId: 'configId1' };
+      // Act
       const result = checkSessionService.serverStateChanged(config);
 
+      // Assert
       expect(result).toBe(false);
     });
 
@@ -927,6 +934,7 @@ describe('CheckSessionService', () => {
     }
 
     it('should process the message when e.origin exactly matches the origin of checkSessionIframe', () => {
+      // Arrange
       startWithCheckSessionIframe(
         'https://idp.example.com/connect/checksession'
       );
@@ -934,71 +942,63 @@ describe('CheckSessionService', () => {
         .spyOn(eventService, 'fireEvent')
         .mockReturnValue(undefined);
 
+      // Act
       dispatchFromIframe();
 
+      // Assert
       expect(fireEventSpy).toHaveBeenCalled();
     });
 
-    it('should reject the message when e.origin is only a prefix substring of checkSessionIframe (typosquat regression)', () => {
-      // Real-world risk: an attacker registers idp.example.co (one char short of
-      // idp.example.com) and tricks the iframe into loading from there. With the
-      // old startsWith check this passes because the configured URL string starts
-      // with the attacker's shorter origin. With exact-origin equality it fails.
-      startWithCheckSessionIframe(
-        'https://idp.example.com/connect/checksession'
-      );
-      const fireEventSpy = vi
-        .spyOn(eventService, 'fireEvent')
-        .mockReturnValue(undefined);
+    it.each<{
+      description: string;
+      checkSessionIframe: string | undefined;
+      overrides: { origin?: string; source?: unknown };
+    }>([
+      {
+        // Real-world risk: an attacker registers idp.example.co (one char short of
+        // idp.example.com) and tricks the iframe into loading from there. With the
+        // old startsWith check this passes because the configured URL string starts
+        // with the attacker's shorter origin. With exact-origin equality it fails.
+        description: 'e.origin is only a prefix (typosquat)',
+        checkSessionIframe: 'https://idp.example.com/connect/checksession',
+        overrides: { origin: 'https://idp.example.co' },
+      },
+      {
+        description: 'e.origin is an unrelated host',
+        checkSessionIframe: 'https://idp.example.com/checksession',
+        overrides: { origin: 'https://attacker.example' },
+      },
+      {
+        description: 'checkSessionIframe is missing',
+        checkSessionIframe: undefined,
+        overrides: {},
+      },
+      {
+        description: 'checkSessionIframe is a malformed URL',
+        checkSessionIframe: 'not a valid url',
+        overrides: {},
+      },
+      {
+        description: 'e.source is not the existing iframe',
+        checkSessionIframe: 'https://idp.example.com/checksession',
+        overrides: { source: { id: 'some-other-window' } },
+      },
+    ])(
+      'should reject the message when $description',
+      ({ checkSessionIframe, overrides }) => {
+        // Arrange
+        startWithCheckSessionIframe(checkSessionIframe);
+        const fireEventSpy = vi
+          .spyOn(eventService, 'fireEvent')
+          .mockReturnValue(undefined);
 
-      dispatchFromIframe({ origin: 'https://idp.example.co' });
+        // Act
+        dispatchFromIframe(overrides);
 
-      expect(fireEventSpy).not.toHaveBeenCalled();
-    });
-
-    it('should reject the message when e.origin is an unrelated host', () => {
-      startWithCheckSessionIframe('https://idp.example.com/checksession');
-      const fireEventSpy = vi
-        .spyOn(eventService, 'fireEvent')
-        .mockReturnValue(undefined);
-
-      dispatchFromIframe({ origin: 'https://attacker.example' });
-
-      expect(fireEventSpy).not.toHaveBeenCalled();
-    });
-
-    it('should reject the message when checkSessionIframe is missing', () => {
-      startWithCheckSessionIframe(undefined);
-      const fireEventSpy = vi
-        .spyOn(eventService, 'fireEvent')
-        .mockReturnValue(undefined);
-
-      dispatchFromIframe();
-
-      expect(fireEventSpy).not.toHaveBeenCalled();
-    });
-
-    it('should reject the message when checkSessionIframe is a malformed URL', () => {
-      startWithCheckSessionIframe('not a valid url');
-      const fireEventSpy = vi
-        .spyOn(eventService, 'fireEvent')
-        .mockReturnValue(undefined);
-
-      dispatchFromIframe();
-
-      expect(fireEventSpy).not.toHaveBeenCalled();
-    });
-
-    it('should reject the message when e.source is not the existing iframe (defense in depth)', () => {
-      startWithCheckSessionIframe('https://idp.example.com/checksession');
-      const fireEventSpy = vi
-        .spyOn(eventService, 'fireEvent')
-        .mockReturnValue(undefined);
-
-      dispatchFromIframe({ source: { id: 'some-other-window' } });
-
-      expect(fireEventSpy).not.toHaveBeenCalled();
-    });
+        // Assert
+        expect(fireEventSpy).not.toHaveBeenCalled();
+      }
+    );
 
     it('should reject the message when no check session iframe exists', () => {
       // Arrange
@@ -1124,27 +1124,28 @@ describe('CheckSessionService', () => {
   });
 
   describe('isCheckSessionConfigured', () => {
-    it('should return true if startCheckSession on config is true', () => {
-      const config = { configId: 'configId1', startCheckSession: true };
-      const result = checkSessionService.isCheckSessionConfigured(config);
+    it.each([{ startCheckSession: true }, { startCheckSession: false }])(
+      'should return $startCheckSession if startCheckSession on config is $startCheckSession',
+      ({ startCheckSession }) => {
+        // Arrange
+        const config = { configId: 'configId1', startCheckSession };
+        // Act
+        const result = checkSessionService.isCheckSessionConfigured(config);
 
-      expect(result).toBe(true);
-    });
-
-    it('should return false if startCheckSession on config is false', () => {
-      const config = { configId: 'configId1', startCheckSession: false };
-      const result = checkSessionService.isCheckSessionConfigured(config);
-
-      expect(result).toBe(false);
-    });
+        // Assert
+        expect(result).toBe(startCheckSession);
+      }
+    );
   });
 
   describe('checkSessionChanged$', () => {
     it('should emit false initially', async () => {
+      // Act
       const result = await firstValueFrom(
         checkSessionService.checkSessionChanged$
       );
 
+      // Assert
       expect(result).toBe(false);
     });
   });

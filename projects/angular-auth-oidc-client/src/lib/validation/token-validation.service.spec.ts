@@ -15,6 +15,16 @@ import { JwkWindowCryptoService } from './jwk-window-crypto.service';
 import { JwtWindowCryptoService } from './jwt-window-crypto.service';
 import { TokenValidationService } from './token-validation.service';
 
+const googleClientId =
+  '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com';
+// exp: 1589210086 -> Mon May 11 2020 15:14:46 GMT+0000
+const b2cToken =
+  'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
+const rs256IdToken =
+  'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2V4YW1wbGUuY29tIiwic3ViIjoiMTIzNDU2IiwiYXVkIjoibXlfY2xpZW50X2lkIiwiZXhwIjoxMzExMjgxOTcwLCJpYXQiOjEzMTEyODA5NzAsIm5hbWUiOiJKYW5lIERvZSIsImdpdmVuX25hbWUiOiJKYW5lIiwiZmFtaWx5X25hbWUiOiJEb2UiLCJiaXJ0aGRhdGUiOiIxOTkwLTEwLTMxIiwiZW1haWwiOiJqYW5lZG9lQGV4YW1wbGUuY29tIiwicGljdHVyZSI6Imh0dHBzOi8vZXhhbXBsZS5jb20vamFuZWRvZS9tZS5qcGcifQ.SY0ilps7yKYmYCc41zNOatfmAFhOtDYwuIT80qrHMl_4FEO2WFWSv-aDl4QfTSKY9A6MMP6xy0Z_8Kk7NeRwIV7FVScMLnPvVzs9pxza0e_rl6hmZLb5P5n4AEINwn46X9XmRB5W3EZO_x2LG65_g3NZFiPrzOC1Fs_6taJl7TfI8lOveYDoJyXCWYQMS3Oh5MM9S8W-Hc29_qJLH-kixm1S01qoICRPDGMRwhtAu1DHjwWQp9Ycfz6g3uyb7N1imBvI49t1CwWy02_mQ3g-7e7bOP1Ax2kgrwnJgsVBDULnyCZG9PE8T0CHZl_fErZtvbJJ0jdoZ1fyr48906am2w';
+const rs256KeyModulus =
+  'u1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gunVTLw7onLRnrq0_IzW7yWR7QkrmBL7jTKEn5u-qKhbwKfBstIs-bMY2Zkp18gnTxKLxoS2tFczGkPLPgizskuemMghRniWaoLcyehkd3qqGElvW_VDL5AaWTg0nLVkjRo9z-40RQzuVaE8AkAFmxZzow3x-VJYKdjykkJ0iT9wCS0DRTXu269V264Vf_3jvredZiKRkgwlL9xNAwxXFg0x_XFw005UWVRIkdgcKWTjpBP2dPwVZ4WWC-9aGVd-Gyn1o0CLelf4rEjGoXbAAEgAqeGUxrcIlbjXfbcmw';
+
 describe('TokenValidationService', () => {
   let tokenValidationService: TokenValidationService;
   let tokenHelperService: TokenHelperService;
@@ -46,490 +56,408 @@ describe('TokenValidationService', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(tokenValidationService).toBeTruthy();
   });
 
   describe('validateIdTokenAud', () => {
-    it('should return true if aud is string and passed aud matches idToken.aud', () => {
-      const dataIdToken = { aud: 'banana' };
-      const valueTrue = tokenValidationService.validateIdTokenAud(
-        dataIdToken,
-        'banana',
-        { configId: 'configId1' }
-      );
-
-      expect(valueTrue).toEqual(true);
-    });
-
-    it('should return false if aud is string and passed aud does not match idToken.aud', () => {
-      const dataIdToken = { aud: 'banana' };
-      const valueFalse = tokenValidationService.validateIdTokenAud(
-        dataIdToken,
-        'bananammmm',
-        { configId: 'configId1' }
-      );
-
-      expect(valueFalse).toEqual(false);
-    });
-
-    it('should return true if aud is string array and passed aud is included in the array', () => {
-      const dataIdToken = {
+    it.each([
+      {
+        description: 'the string aud matches',
+        aud: 'banana',
+        clientId: 'banana',
+        expected: true,
+      },
+      {
+        description: 'the string aud does not match',
+        aud: 'banana',
+        clientId: 'bananammmm',
+        expected: false,
+      },
+      {
+        description: 'the aud array includes the client id',
         aud: ['banana', 'apple', 'https://nice.dom'],
-      };
-      const audValidTrue = tokenValidationService.validateIdTokenAud(
-        dataIdToken,
-        'apple',
-        { configId: 'configId1' }
-      );
-
-      expect(audValidTrue).toEqual(true);
-    });
-
-    it('should return false if aud is string array and passed aud is NOT included in the array', () => {
-      const dataIdToken = {
+        clientId: 'apple',
+        expected: true,
+      },
+      {
+        description: 'the aud array lacks the client id',
         aud: ['banana', 'apple', 'https://nice.dom'],
-      };
-      const audValidFalse = tokenValidationService.validateIdTokenAud(
-        dataIdToken,
-        'https://nice.domunnnnnnkoem',
-        {
-          configId: 'configId1',
-        }
-      );
+        clientId: 'https://nice.domunnnnnnkoem',
+        expected: false,
+      },
+    ])(
+      'should return $expected if $description',
+      ({ aud, clientId, expected }) => {
+        // Act
+        const result = tokenValidationService.validateIdTokenAud(
+          { aud },
+          clientId,
+          { configId: 'configId1' }
+        );
 
-      expect(audValidFalse).toEqual(false);
-    });
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
   });
 
   describe('validateIdTokenNonce', () => {
-    it('should validate id token nonce after code grant when match', () => {
-      expect(
-        tokenValidationService.validateIdTokenNonce(
-          { nonce: 'test1' },
-          'test1',
-          false,
+    it.each([
+      {
+        description: 'code grant when the nonces match',
+        nonce: 'test1',
+        localNonce: 'test1',
+        ignoreNonceAfterRefresh: false,
+        expected: true,
+      },
+      {
+        description: 'code grant when the nonces differ',
+        nonce: 'test1',
+        localNonce: 'test2',
+        ignoreNonceAfterRefresh: false,
+        expected: false,
+      },
+      {
+        description: 'refresh: undefined nonce, no ignore',
+        nonce: undefined,
+        localNonce: TokenValidationService.refreshTokenNoncePlaceholder,
+        ignoreNonceAfterRefresh: false,
+        expected: true,
+      },
+      {
+        description: 'refresh: undefined nonce, ignore',
+        nonce: undefined,
+        localNonce: TokenValidationService.refreshTokenNoncePlaceholder,
+        ignoreNonceAfterRefresh: true,
+        expected: true,
+      },
+      {
+        description: 'refresh: defined nonce, ignore',
+        nonce: 'test1',
+        localNonce: TokenValidationService.refreshTokenNoncePlaceholder,
+        ignoreNonceAfterRefresh: true,
+        expected: true,
+      },
+      {
+        description: 'refresh: defined nonce, no ignore',
+        nonce: 'test1',
+        localNonce: TokenValidationService.refreshTokenNoncePlaceholder,
+        ignoreNonceAfterRefresh: false,
+        expected: false,
+      },
+    ])(
+      'should return $expected after $description',
+      ({ nonce, localNonce, ignoreNonceAfterRefresh, expected }) => {
+        // Act
+        const result = tokenValidationService.validateIdTokenNonce(
+          { nonce },
+          localNonce,
+          ignoreNonceAfterRefresh,
           { configId: 'configId1' }
-        )
-      ).toBe(true);
-    });
+        );
 
-    it('should not validate id token nonce after code grant when no match', () => {
-      expect(
-        tokenValidationService.validateIdTokenNonce(
-          { nonce: 'test1' },
-          'test2',
-          false,
-          { configId: 'configId1' }
-        )
-      ).toBe(false);
-    });
-
-    it('should validate id token nonce after refresh token grant when undefined and no ignore', () => {
-      expect(
-        tokenValidationService.validateIdTokenNonce(
-          { nonce: undefined },
-          TokenValidationService.refreshTokenNoncePlaceholder,
-          false,
-          {
-            configId: 'configId1',
-          }
-        )
-      ).toBe(true);
-    });
-
-    it('should validate id token nonce after refresh token grant when undefined and ignore', () => {
-      expect(
-        tokenValidationService.validateIdTokenNonce(
-          { nonce: undefined },
-          TokenValidationService.refreshTokenNoncePlaceholder,
-          true,
-          {
-            configId: 'configId1',
-          }
-        )
-      ).toBe(true);
-    });
-
-    it('should validate id token nonce after refresh token grant when defined and ignore', () => {
-      expect(
-        tokenValidationService.validateIdTokenNonce(
-          { nonce: 'test1' },
-          TokenValidationService.refreshTokenNoncePlaceholder,
-          true,
-          {
-            configId: 'configId1',
-          }
-        )
-      ).toBe(true);
-    });
-
-    it('should not validate id token nonce after refresh token grant when defined and no ignore', () => {
-      expect(
-        tokenValidationService.validateIdTokenNonce(
-          { nonce: 'test1' },
-          TokenValidationService.refreshTokenNoncePlaceholder,
-          false,
-          {
-            configId: 'configId1',
-          }
-        )
-      ).toBe(false);
-    });
+        // Assert
+        expect(result).toBe(expected);
+      }
+    );
   });
 
   describe('validateIdTokenAzpExistsIfMoreThanOneAud', () => {
-    it('should return false if aud is array, öength is bigger than 1 and has no azp property', () => {
-      const dataIdToken = {
-        aud: ['one', 'two'],
-      };
-      const result =
-        tokenValidationService.validateIdTokenAzpExistsIfMoreThanOneAud(
-          dataIdToken
-        );
+    it.each([
+      {
+        description: 'aud has more than one item and no azp',
+        dataIdToken: { aud: ['one', 'two'] },
+        expected: false,
+      },
+      {
+        description: 'dataIdToken is null',
+        dataIdToken: null,
+        expected: false,
+      },
+      {
+        description: 'aud is an array that contains azp',
+        dataIdToken: {
+          aud: ['banana', 'apple', googleClientId],
+          azp: googleClientId,
+        },
+        expected: true,
+      },
+      {
+        description: 'aud is an array with only one item',
+        dataIdToken: { aud: ['banana'] },
+        expected: true,
+      },
+      {
+        description: 'aud is NOT an array',
+        dataIdToken: { aud: 'banana' },
+        expected: true,
+      },
+    ])(
+      'should return $expected if $description',
+      ({ dataIdToken, expected }) => {
+        // Act
+        const result =
+          tokenValidationService.validateIdTokenAzpExistsIfMoreThanOneAud(
+            dataIdToken
+          );
 
-      expect(result).toBe(false);
-    });
-
-    it('should return false if dataIdToken is null', () => {
-      const result =
-        tokenValidationService.validateIdTokenAzpExistsIfMoreThanOneAud(null);
-
-      expect(result).toBe(false);
-    });
+        // Assert
+        expect(result).toBe(expected);
+      }
+    );
   });
 
   describe('validateIdTokenAzpValid', () => {
-    it('should return true dataIdToken param is null', () => {
-      const result = tokenValidationService.validateIdTokenAzpValid(null, '');
-
-      expect(result).toBe(true);
-    });
-
-    it('should return false when aud is an array and client id is NOT in the aud array', () => {
-      const dataIdToken = {
-        aud: [
-          'banana',
-          'apple',
-          '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com',
-        ],
-        azp: '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com',
-      };
-      const azpInvalid = tokenValidationService.validateIdTokenAzpValid(
-        dataIdToken,
-        'bananammmm'
-      );
-
-      expect(azpInvalid).toEqual(false);
-    });
-
-    it('should return true when aud is an array and client id is in the aud array', () => {
-      const dataIdToken = {
-        aud: [
-          'banana',
-          'apple',
-          '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com',
-        ],
-        azp: '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com',
-      };
-      const azpValid = tokenValidationService.validateIdTokenAzpValid(
-        dataIdToken,
-        '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com'
-      );
-
-      expect(azpValid).toEqual(true);
-    });
-
-    it('should return true if ID token has no azp property', () => {
-      const dataIdToken = {
-        noAzpProperty: 'something',
-      };
-      const azpValid = tokenValidationService.validateIdTokenAzpValid(
-        dataIdToken,
-        'bananammmm'
-      );
-
-      expect(azpValid).toEqual(true);
-    });
-  });
-
-  describe('validateIdTokenAzpExistsIfMoreThanOneAud', () => {
-    it('should return true if aud is array and aud contains azp', () => {
-      const dataIdToken = {
-        aud: [
-          'banana',
-          'apple',
-          '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com',
-        ],
-        azp: '188968487735-b1hh7k87nkkh6vv84548sinju2kpr7gn.apps.googleusercontent.com',
-      };
-      const valueTrue =
-        tokenValidationService.validateIdTokenAzpExistsIfMoreThanOneAud(
-          dataIdToken
+    it.each<{
+      description: string;
+      dataIdToken: Record<string, unknown> | null;
+      clientId: string;
+      expected: boolean;
+    }>([
+      {
+        description: 'dataIdToken param is null',
+        dataIdToken: null,
+        clientId: '',
+        expected: true,
+      },
+      {
+        description: 'the client id is NOT in the aud array',
+        dataIdToken: {
+          aud: ['banana', 'apple', googleClientId],
+          azp: googleClientId,
+        },
+        clientId: 'bananammmm',
+        expected: false,
+      },
+      {
+        description: 'the client id is in the aud array',
+        dataIdToken: {
+          aud: ['banana', 'apple', googleClientId],
+          azp: googleClientId,
+        },
+        clientId: googleClientId,
+        expected: true,
+      },
+      {
+        description: 'ID token has no azp property',
+        dataIdToken: { noAzpProperty: 'something' },
+        clientId: 'bananammmm',
+        expected: true,
+      },
+    ])(
+      'should return $expected if $description',
+      ({ dataIdToken, clientId, expected }) => {
+        // Act
+        const result = tokenValidationService.validateIdTokenAzpValid(
+          dataIdToken,
+          clientId
         );
 
-      expect(valueTrue).toEqual(true);
-    });
-
-    it('should return true if aud is array but only has one item', () => {
-      const dataIdToken = {
-        aud: ['banana'],
-      };
-      const valueTrue =
-        tokenValidationService.validateIdTokenAzpExistsIfMoreThanOneAud(
-          dataIdToken
-        );
-
-      expect(valueTrue).toEqual(true);
-    });
-
-    it('should return true if aud is NOT an array', () => {
-      const dataIdToken = {
-        aud: 'banana',
-      };
-      const valueTrue =
-        tokenValidationService.validateIdTokenAzpExistsIfMoreThanOneAud(
-          dataIdToken
-        );
-
-      expect(valueTrue).toEqual(true);
-    });
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
   });
 
   describe('validateRequiredIdToken', () => {
-    it('should return false if property iat is missing', () => {
-      const decodedIdToken = {
-        iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-        sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
-        aud: 'bad',
-        exp: 1589210086,
-        // iat: 1589206486,
-      };
-      const result = tokenValidationService.validateRequiredIdToken(
-        decodedIdToken,
-        { configId: 'configId1' }
-      );
+    const completeIdToken: Record<string, unknown> = {
+      iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
+      sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
+      aud: 'bad',
+      exp: 1589210086,
+      iat: 1589206486,
+    };
 
-      expect(result).toEqual(false);
-    });
+    it.each(['iat', 'exp', 'aud', 'sub', 'iss'])(
+      'should return false if property %s is missing',
+      (missingProperty) => {
+        // Arrange
+        const decodedIdToken = { ...completeIdToken };
 
-    it('should return false if property exp is missing', () => {
-      const decodedIdToken = {
-        iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-        sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
-        aud: 'bad',
-        // exp: 1589210086,
-        iat: 1589206486,
-      };
-      const result = tokenValidationService.validateRequiredIdToken(
-        decodedIdToken,
-        { configId: 'configId1' }
-      );
+        delete decodedIdToken[missingProperty];
 
-      expect(result).toEqual(false);
-    });
+        // Act
+        const result = tokenValidationService.validateRequiredIdToken(
+          decodedIdToken,
+          { configId: 'configId1' }
+        );
 
-    it('should return false if property aud is missing', () => {
-      const decodedIdToken = {
-        iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-        sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
-        // aud: 'bad',
-        exp: 1589210086,
-        iat: 1589206486,
-      };
-      const result = tokenValidationService.validateRequiredIdToken(
-        decodedIdToken,
-        { configId: 'configId1' }
-      );
-
-      expect(result).toEqual(false);
-    });
-
-    it('should return false if property sub is missing', () => {
-      const decodedIdToken = {
-        iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-        // sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
-        aud: 'bad',
-        exp: 1589210086,
-        iat: 1589206486,
-      };
-      const result = tokenValidationService.validateRequiredIdToken(
-        decodedIdToken,
-        { configId: 'configId1' }
-      );
-
-      expect(result).toEqual(false);
-    });
-
-    it('should return false if property iss is missing', () => {
-      const decodedIdToken = {
-        // iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-        sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
-        aud: 'bad',
-        exp: 1589210086,
-        iat: 1589206486,
-      };
-      const result = tokenValidationService.validateRequiredIdToken(
-        decodedIdToken,
-        { configId: 'configId1' }
-      );
-
-      expect(result).toEqual(false);
-    });
+        // Assert
+        expect(result).toEqual(false);
+      }
+    );
 
     it('should return true if all is valid', () => {
-      const decodedIdToken = {
-        iss: 'https://damienbod.b2clogin.com/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-        sub: 'f836f380-3c64-4802-8dbc-011981c068f5',
-        aud: 'bad',
-        exp: 1589210086,
-        iat: 1589206486,
-      };
+      // Act
       const result = tokenValidationService.validateRequiredIdToken(
-        decodedIdToken,
+        completeIdToken,
         { configId: 'configId1' }
       );
 
+      // Assert
       expect(result).toEqual(true);
     });
   });
 
   describe('validateIdTokenIss', () => {
-    it('should return true if issuer matches iss in idToken', () => {
-      const decodedIdToken = {
-        iss: 'xc',
-      };
-      const valueTrue = tokenValidationService.validateIdTokenIss(
-        decodedIdToken,
-        'xc',
-        { configId: 'configId1' }
-      );
+    it.each([
+      { description: 'matches', issuer: 'xc', expected: true },
+      { description: 'does not match', issuer: 'xcjjjj', expected: false },
+    ])(
+      'should return $expected if issuer $description iss in idToken',
+      ({ issuer, expected }) => {
+        // Act
+        const result = tokenValidationService.validateIdTokenIss(
+          { iss: 'xc' },
+          issuer,
+          { configId: 'configId1' }
+        );
 
-      expect(valueTrue).toEqual(true);
-    });
-
-    it('should return false if issuer does not match iss in idToken', () => {
-      const decodedIdToken = {
-        iss: 'xc',
-      };
-      const valueFalse = tokenValidationService.validateIdTokenIss(
-        decodedIdToken,
-        'xcjjjj',
-        { configId: 'configId1' }
-      );
-
-      expect(valueFalse).toEqual(false);
-    });
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
   });
 
   describe('validateIdTokenIatMaxOffset', () => {
-    it('should return true if validationIsDisabled', () => {
-      const result = tokenValidationService.validateIdTokenIatMaxOffset(
-        null,
-        0,
-        true,
-        { configId: 'configId1' }
-      );
-
-      expect(result).toBe(true);
-    });
-
-    it('should return false if dataIdToken has no property "iat"', () => {
-      const dataIdToken = {
-        notIat: 'test',
-      };
-      const result = tokenValidationService.validateIdTokenIatMaxOffset(
+    it.each<{
+      description: string;
+      dataIdToken: Record<string, unknown> | null;
+      maxOffsetAllowedInSeconds: number;
+      disableIatOffsetValidation: boolean;
+      expected: boolean;
+    }>([
+      {
+        description: 'validation is disabled',
+        dataIdToken: null,
+        maxOffsetAllowedInSeconds: 0,
+        disableIatOffsetValidation: true,
+        expected: true,
+      },
+      {
+        description: 'dataIdToken has no property "iat"',
+        dataIdToken: { notIat: 'test' },
+        maxOffsetAllowedInSeconds: 0,
+        disableIatOffsetValidation: false,
+        expected: false,
+      },
+      {
+        description: 'iat is in the past and offset is huge',
+        // Mon May 11 2020 14:14:46 GMT+0000 (in the past)
+        dataIdToken: { iat: 1589206486 },
+        maxOffsetAllowedInSeconds: 500000000000,
+        disableIatOffsetValidation: false,
+        expected: true,
+      },
+      {
+        description: 'iat is far in future and offset is 0',
+        // seconds since epoch -> far in the future
+        dataIdToken: { iat: 500348877430 },
+        maxOffsetAllowedInSeconds: 0,
+        disableIatOffsetValidation: false,
+        expected: false,
+      },
+      {
+        description: 'iat is in the past and offset is 5 sec',
+        // Mon May 11 2020 14:14:46 GMT+0000 (in the past)
+        dataIdToken: { iat: 1589206486 },
+        maxOffsetAllowedInSeconds: 5,
+        disableIatOffsetValidation: false,
+        expected: false,
+      },
+    ])(
+      'should return $expected if $description',
+      ({
         dataIdToken,
-        0,
-        false,
-        { configId: 'configId1' }
-      );
+        maxOffsetAllowedInSeconds,
+        disableIatOffsetValidation,
+        expected,
+      }) => {
+        // Act
+        const result = tokenValidationService.validateIdTokenIatMaxOffset(
+          dataIdToken,
+          maxOffsetAllowedInSeconds,
+          disableIatOffsetValidation,
+          { configId: 'configId1' }
+        );
 
-      expect(result).toBe(false);
-    });
-
-    it('should return true if iat is in the past (May 2020), and the offset is big like 500000000000 seconds', () => {
-      const decodedIdToken = {
-        iat: 1589206486, // Mon May 11 2020 14:14:46 GMT+0000 (in the past)
-      };
-      const valueTrue = tokenValidationService.validateIdTokenIatMaxOffset(
-        decodedIdToken,
-        500000000000,
-        false,
-        { configId: 'configId1' }
-      );
-
-      expect(valueTrue).toEqual(true);
-    });
-
-    it('should return false if iat is far in the future, and the offset is 0 seconds', () => {
-      const decodedIdTokenNegIat = {
-        iat: 500348877430, // seconds since epoch -> far in the future
-      };
-      const valueFalseNeg = tokenValidationService.validateIdTokenIatMaxOffset(
-        decodedIdTokenNegIat,
-        0,
-        false,
-        { configId: 'configId1' }
-      );
-
-      expect(valueFalseNeg).toEqual(false);
-    });
-
-    it('should return false if iat is in the past (May 2020), and the offset is small like 5 seconds', () => {
-      const decodedIdToken = {
-        iat: 1589206486, // Mon May 11 2020 14:14:46 GMT+0000 (in the past)
-      };
-      const valueFalse = tokenValidationService.validateIdTokenIatMaxOffset(
-        decodedIdToken,
-        5,
-        false,
-        { configId: 'configId1' }
-      );
-
-      expect(valueFalse).toEqual(false);
-    });
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
   });
 
   describe('validateSignatureIdToken', () => {
-    it('should return false if no kwtKeys are passed', async () => {
-      const valueFalse = await firstValueFrom(
-        tokenValidationService.validateSignatureIdToken('some-id-token', null, {
-          configId: 'configId1',
-        })
+    it.each<{
+      description: string;
+      idToken: string | null;
+      jwtKeys: any;
+      expected: boolean;
+    }>([
+      {
+        description: 'no jwtKeys are passed',
+        idToken: 'some-id-token',
+        jwtKeys: null,
+        expected: false,
+      },
+      {
+        description: 'no idToken is passed',
+        idToken: null,
+        jwtKeys: 'some-jwt-keys',
+        expected: true,
+      },
+      {
+        description: 'jwtkeys has no keys-property',
+        idToken: 'some-id-token',
+        jwtKeys: { notKeys: '' },
+        expected: false,
+      },
+    ])(
+      'should return $expected if $description',
+      async ({ idToken, jwtKeys, expected }) => {
+        // Act
+        const result = await firstValueFrom(
+          tokenValidationService.validateSignatureIdToken(
+            idToken as string,
+            jwtKeys,
+            { configId: 'configId1' }
+          )
+        );
+
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
+
+    it.each<{
+      description: string;
+      header: Record<string, unknown>;
+      jwtKeys: any;
+    }>([
+      {
+        description: 'the header is empty',
+        header: {},
+        jwtKeys: { keys: 'someThing' },
+      },
+      {
+        description: 'the header alg is not supported',
+        header: { alg: 'NOT SUPPORTED ALG' },
+        jwtKeys: { keys: 'someThing' },
+      },
+      {
+        description: 'alg is HS256 (and not throw)',
+        header: { alg: 'HS256' },
+        jwtKeys: { keys: [{ kty: 'oct', k: 'secret' }] },
+      },
+    ])('should return false if $description', async ({ header, jwtKeys }) => {
+      // Arrange
+      vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue(
+        header
       );
 
-      expect(valueFalse).toEqual(false);
-    });
-
-    it('should return true if no idToken is passed', async () => {
-      const valueFalse = await firstValueFrom(
-        tokenValidationService.validateSignatureIdToken(
-          null as any,
-          'some-jwt-keys',
-          { configId: 'configId1' }
-        )
-      );
-
-      expect(valueFalse).toEqual(true);
-    });
-
-    it('should return false if jwtkeys has no keys-property', async () => {
-      const valueFalse = await firstValueFrom(
-        tokenValidationService.validateSignatureIdToken(
-          'some-id-token',
-          { notKeys: '' },
-          { configId: 'configId1' }
-        )
-      );
-
-      expect(valueFalse).toEqual(false);
-    });
-
-    it('should return false if header data has no header data', async () => {
-      vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({});
-
-      const jwtKeys = { keys: 'someThing' };
-      const valueFalse = await firstValueFrom(
+      // Act
+      const result = await firstValueFrom(
         tokenValidationService.validateSignatureIdToken(
           'some-id-token',
           jwtKeys,
@@ -537,27 +465,12 @@ describe('TokenValidationService', () => {
         )
       );
 
-      expect(valueFalse).toEqual(false);
-    });
-
-    it('should return false if header data alg property does not exist in keyalgorithms', async () => {
-      vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({
-        alg: 'NOT SUPPORTED ALG',
-      });
-
-      const jwtKeys = { keys: 'someThing' };
-      const valueFalse = await firstValueFrom(
-        tokenValidationService.validateSignatureIdToken(
-          'some-id-token',
-          jwtKeys,
-          { configId: 'configId1' }
-        )
-      );
-
-      expect(valueFalse).toEqual(false);
+      // Assert
+      expect(result).toEqual(false);
     });
 
     it('should return false if header data has kid property and jwtKeys has same kid property but they are not valid with the token', async () => {
+      // Arrange
       const kid = '5626CE6A8F4F5FCD79C6642345282CA76D337548';
 
       vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({
@@ -582,23 +495,25 @@ describe('TokenValidationService', () => {
           },
         ],
       };
-      const valueFalse$ = tokenValidationService.validateSignatureIdToken(
-        'someNOTMATCHINGIdToken',
-        jwtKeys,
-        { configId: 'configId1' }
+      // Act
+      const result = await firstValueFrom(
+        tokenValidationService.validateSignatureIdToken(
+          'someNOTMATCHINGIdToken',
+          jwtKeys,
+          { configId: 'configId1' }
+        )
       );
-      const valueFalse = await firstValueFrom(valueFalse$);
 
-      expect(valueFalse).toEqual(false);
+      // Assert
+      expect(result).toEqual(false);
     });
 
     it('should return true if valid input is provided', async () => {
-      const idToken =
-        'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2V4YW1wbGUuY29tIiwic3ViIjoiMTIzNDU2IiwiYXVkIjoibXlfY2xpZW50X2lkIiwiZXhwIjoxMzExMjgxOTcwLCJpYXQiOjEzMTEyODA5NzAsIm5hbWUiOiJKYW5lIERvZSIsImdpdmVuX25hbWUiOiJKYW5lIiwiZmFtaWx5X25hbWUiOiJEb2UiLCJiaXJ0aGRhdGUiOiIxOTkwLTEwLTMxIiwiZW1haWwiOiJqYW5lZG9lQGV4YW1wbGUuY29tIiwicGljdHVyZSI6Imh0dHBzOi8vZXhhbXBsZS5jb20vamFuZWRvZS9tZS5qcGcifQ.SY0ilps7yKYmYCc41zNOatfmAFhOtDYwuIT80qrHMl_4FEO2WFWSv-aDl4QfTSKY9A6MMP6xy0Z_8Kk7NeRwIV7FVScMLnPvVzs9pxza0e_rl6hmZLb5P5n4AEINwn46X9XmRB5W3EZO_x2LG65_g3NZFiPrzOC1Fs_6taJl7TfI8lOveYDoJyXCWYQMS3Oh5MM9S8W-Hc29_qJLH-kixm1S01qoICRPDGMRwhtAu1DHjwWQp9Ycfz6g3uyb7N1imBvI49t1CwWy02_mQ3g-7e7bOP1Ax2kgrwnJgsVBDULnyCZG9PE8T0CHZl_fErZtvbJJ0jdoZ1fyr48906am2w';
-      const idTokenParts = idToken.split('.');
+      // Arrange
+      const idTokenParts = rs256IdToken.split('.');
       const key = {
         kty: 'RSA',
-        n: 'u1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gunVTLw7onLRnrq0_IzW7yWR7QkrmBL7jTKEn5u-qKhbwKfBstIs-bMY2Zkp18gnTxKLxoS2tFczGkPLPgizskuemMghRniWaoLcyehkd3qqGElvW_VDL5AaWTg0nLVkjRo9z-40RQzuVaE8AkAFmxZzow3x-VJYKdjykkJ0iT9wCS0DRTXu269V264Vf_3jvredZiKRkgwlL9xNAwxXFg0x_XFw005UWVRIkdgcKWTjpBP2dPwVZ4WWC-9aGVd-Gyn1o0CLelf4rEjGoXbAAEgAqeGUxrcIlbjXfbcmw',
+        n: rs256KeyModulus,
         e: 'AQAB',
         alg: 'RS256',
         kid: 'boop',
@@ -619,30 +534,15 @@ describe('TokenValidationService', () => {
         idTokenParts[2]
       );
 
-      const valueTrue$ = tokenValidationService.validateSignatureIdToken(
-        idToken,
-        jwtKeys,
-        { configId: 'configId1' }
-      );
-      const valueTrue = await firstValueFrom(valueTrue$);
-
-      expect(valueTrue).toEqual(true);
-    });
-
-    it('should return false and not throw if alg is HS256', async () => {
-      vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({
-        alg: 'HS256',
-      });
-
-      const valueFalse = await firstValueFrom(
-        tokenValidationService.validateSignatureIdToken(
-          'some-id-token',
-          { keys: [{ kty: 'oct', k: 'secret' }] },
-          { configId: 'configId1' }
-        )
+      // Act
+      const result = await firstValueFrom(
+        tokenValidationService.validateSignatureIdToken(rs256IdToken, jwtKeys, {
+          configId: 'configId1',
+        })
       );
 
-      expect(valueFalse).toEqual(false);
+      // Assert
+      expect(result).toEqual(true);
     });
 
     async function createRsaPssSignedToken(
@@ -699,21 +599,25 @@ describe('TokenValidationService', () => {
     }
 
     it('should return true for a valid PS256 signed token', async () => {
+      // Arrange
       const { idToken, jwtKeys } = await createRsaPssSignedToken(
         'PS256',
         'SHA-256',
         32
       );
-      const valueTrue = await firstValueFrom(
+      // Act
+      const result = await firstValueFrom(
         tokenValidationService.validateSignatureIdToken(idToken, jwtKeys, {
           configId: 'configId1',
         })
       );
 
-      expect(valueTrue).toEqual(true);
+      // Assert
+      expect(result).toEqual(true);
     });
 
     it('should return false for a PS384 signed token with a tampered payload', async () => {
+      // Arrange
       const { idToken, jwtKeys } = await createRsaPssSignedToken(
         'PS384',
         'SHA-384',
@@ -724,7 +628,8 @@ describe('TokenValidationService', () => {
         .replace(/\+/g, '-')
         .replace(/\//g, '_')
         .replace(/=/g, '');
-      const valueFalse = await firstValueFrom(
+      // Act
+      const result = await firstValueFrom(
         tokenValidationService.validateSignatureIdToken(
           `${header}.${tamperedPayload}.${signature}`,
           jwtKeys,
@@ -732,23 +637,22 @@ describe('TokenValidationService', () => {
         )
       );
 
-      expect(valueFalse).toEqual(false);
+      // Assert
+      expect(result).toEqual(false);
     });
 
     describe('key lookup', () => {
-      const idToken =
-        'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2V4YW1wbGUuY29tIiwic3ViIjoiMTIzNDU2IiwiYXVkIjoibXlfY2xpZW50X2lkIiwiZXhwIjoxMzExMjgxOTcwLCJpYXQiOjEzMTEyODA5NzAsIm5hbWUiOiJKYW5lIERvZSIsImdpdmVuX25hbWUiOiJKYW5lIiwiZmFtaWx5X25hbWUiOiJEb2UiLCJiaXJ0aGRhdGUiOiIxOTkwLTEwLTMxIiwiZW1haWwiOiJqYW5lZG9lQGV4YW1wbGUuY29tIiwicGljdHVyZSI6Imh0dHBzOi8vZXhhbXBsZS5jb20vamFuZWRvZS9tZS5qcGcifQ.SY0ilps7yKYmYCc41zNOatfmAFhOtDYwuIT80qrHMl_4FEO2WFWSv-aDl4QfTSKY9A6MMP6xy0Z_8Kk7NeRwIV7FVScMLnPvVzs9pxza0e_rl6hmZLb5P5n4AEINwn46X9XmRB5W3EZO_x2LG65_g3NZFiPrzOC1Fs_6taJl7TfI8lOveYDoJyXCWYQMS3Oh5MM9S8W-Hc29_qJLH-kixm1S01qoICRPDGMRwhtAu1DHjwWQp9Ycfz6g3uyb7N1imBvI49t1CwWy02_mQ3g-7e7bOP1Ax2kgrwnJgsVBDULnyCZG9PE8T0CHZl_fErZtvbJJ0jdoZ1fyr48906am2w';
       // the key has no `use` property, so the lookup for `use: 'sig'` finds nothing
       const keyWithoutUse = {
         kty: 'RSA',
-        n: 'u1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gunVTLw7onLRnrq0_IzW7yWR7QkrmBL7jTKEn5u-qKhbwKfBstIs-bMY2Zkp18gnTxKLxoS2tFczGkPLPgizskuemMghRniWaoLcyehkd3qqGElvW_VDL5AaWTg0nLVkjRo9z-40RQzuVaE8AkAFmxZzow3x-VJYKdjykkJ0iT9wCS0DRTXu269V264Vf_3jvredZiKRkgwlL9xNAwxXFg0x_XFw005UWVRIkdgcKWTjpBP2dPwVZ4WWC-9aGVd-Gyn1o0CLelf4rEjGoXbAAEgAqeGUxrcIlbjXfbcmw',
+        n: rs256KeyModulus,
         e: 'AQAB',
         alg: 'RS256',
         kid: 'boop',
       };
 
       beforeEach(() => {
-        const [header, payload, signature] = idToken.split('.');
+        const [header, payload, signature] = rs256IdToken.split('.');
 
         vi.spyOn(
           tokenHelperService,
@@ -769,7 +673,7 @@ describe('TokenValidationService', () => {
         // Act
         const result = await firstValueFrom(
           tokenValidationService.validateSignatureIdToken(
-            idToken,
+            rs256IdToken,
             { keys: [keyWithoutUse] },
             { configId: 'configId1' }
           )
@@ -790,7 +694,7 @@ describe('TokenValidationService', () => {
         // Act
         const result = await firstValueFrom(
           tokenValidationService.validateSignatureIdToken(
-            idToken,
+            rs256IdToken,
             { keys: [{ ...keyWithoutUse, kid: 'other' }, keyWithoutUse] },
             { configId: 'configId1' }
           )
@@ -800,56 +704,46 @@ describe('TokenValidationService', () => {
         expect(result).toBe(true);
       });
 
-      it('should return false and log the error when no key matches the kid', async () => {
-        // Arrange
-        const logErrorSpy = vi.spyOn(loggerService, 'logError');
+      it.each([
+        {
+          description: 'no key matches the kid',
+          header: { alg: 'RS256', kid: 'unknown-kid' },
+          keys: [keyWithoutUse],
+          expectedError: JwkExtractorNoMatchingKeysError,
+        },
+        {
+          description: 'the key set is empty',
+          header: { alg: 'RS256' },
+          keys: [],
+          expectedError: JwkExtractorInvalidArgumentError,
+        },
+      ])(
+        'should return false and log the error when $description',
+        async ({ header, keys, expectedError }) => {
+          // Arrange
+          const logErrorSpy = vi.spyOn(loggerService, 'logError');
 
-        vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({
-          alg: 'RS256',
-          kid: 'unknown-kid',
-        });
+          vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue(
+            header
+          );
 
-        // Act
-        const result = await firstValueFrom(
-          tokenValidationService.validateSignatureIdToken(
-            idToken,
-            { keys: [keyWithoutUse] },
-            { configId: 'configId1' }
-          )
-        );
+          // Act
+          const result = await firstValueFrom(
+            tokenValidationService.validateSignatureIdToken(
+              rs256IdToken,
+              { keys },
+              { configId: 'configId1' }
+            )
+          );
 
-        // Assert
-        expect(result).toBe(false);
-        expect(logErrorSpy).toHaveBeenCalledExactlyOnceWith(
-          { configId: 'configId1' },
-          JwkExtractorNoMatchingKeysError
-        );
-      });
-
-      it('should return false and log the error when the key set is empty', async () => {
-        // Arrange
-        const logErrorSpy = vi.spyOn(loggerService, 'logError');
-
-        vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({
-          alg: 'RS256',
-        });
-
-        // Act
-        const result = await firstValueFrom(
-          tokenValidationService.validateSignatureIdToken(
-            idToken,
-            { keys: [] },
-            { configId: 'configId1' }
-          )
-        );
-
-        // Assert
-        expect(result).toBe(false);
-        expect(logErrorSpy).toHaveBeenCalledExactlyOnceWith(
-          { configId: 'configId1' },
-          JwkExtractorInvalidArgumentError
-        );
-      });
+          // Assert
+          expect(result).toBe(false);
+          expect(logErrorSpy).toHaveBeenCalledExactlyOnceWith(
+            { configId: 'configId1' },
+            expectedError
+          );
+        }
+      );
     });
 
     describe('EdDSA (Ed25519)', () => {
@@ -1035,82 +929,53 @@ describe('TokenValidationService', () => {
 
   describe('validateIdTokenAtHash', () => {
     it('should return true if sha is sha256 and generated hash equals atHash param', async () => {
+      // Arrange
       const accessToken = 'iGU3DhbPoDljiYtr0oepxi7zpT8BsjdU7aaXcdq-DPk';
       const atHash = '-ODC_7Go_UIUTC8nP4k2cA';
-      const result$ = tokenValidationService.validateIdTokenAtHash(
-        accessToken,
-        atHash,
-        '256',
-        { configId: 'configId1' }
+      // Act
+      const result = await firstValueFrom(
+        tokenValidationService.validateIdTokenAtHash(
+          accessToken,
+          atHash,
+          '256',
+          { configId: 'configId1' }
+        )
       );
-      const result = await firstValueFrom(result$);
 
+      // Assert
       expect(result).toEqual(true);
     });
 
-    it('should return false if sha is sha256 and generated hash does not equal atHash param', async () => {
-      const accessToken =
-        'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
-      const atHash = 'bad';
-      const result$ = tokenValidationService.validateIdTokenAtHash(
-        accessToken,
-        atHash,
-        '256',
-        { configId: 'configId1' }
-      );
-      const result = await firstValueFrom(result$);
+    it.each(['256', '384', '512'])(
+      'should return false if sha is sha%s and generated hash does not equal atHash param',
+      async (sha) => {
+        // Act
+        const result = await firstValueFrom(
+          tokenValidationService.validateIdTokenAtHash(b2cToken, 'bad', sha, {
+            configId: 'configId1',
+          })
+        );
 
-      expect(result).toEqual(false);
-    });
+        // Assert
+        expect(result).toEqual(false);
+      }
+    );
 
     it('should return true if sha is sha256 and generated hash does equal atHash param', async () => {
-      const accessToken =
-        'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
-      const atHash = 'good';
-
+      // Arrange
       vi.spyOn(jwtWindowCryptoService, 'generateAtHash')
         .mockReturnValueOnce(of('notEqualsGood'))
         .mockReturnValueOnce(of('good'));
 
-      const result$ = tokenValidationService.validateIdTokenAtHash(
-        accessToken,
-        atHash,
-        '256',
-        { configId: 'configId1' }
+      // Act
+      const result = await firstValueFrom(
+        tokenValidationService.validateIdTokenAtHash(b2cToken, 'good', '256', {
+          configId: 'configId1',
+        })
       );
-      const result = await firstValueFrom(result$);
 
+      // Assert
       expect(result).toEqual(true);
-    });
-
-    it('should return false if sha is sha384 and generated hash does not equal atHash param', async () => {
-      const accessToken =
-        'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
-      const atHash = 'bad';
-      const result$ = tokenValidationService.validateIdTokenAtHash(
-        accessToken,
-        atHash,
-        '384',
-        { configId: 'configId1' }
-      );
-      const result = await firstValueFrom(result$);
-
-      expect(result).toEqual(false);
-    });
-
-    it('should return false if sha is sha512 and generated hash does not equal atHash param', async () => {
-      const accessToken =
-        'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
-      const atHash = 'bad';
-      const result$ = tokenValidationService.validateIdTokenAtHash(
-        accessToken,
-        atHash,
-        '512',
-        { configId: 'configId1' }
-      );
-      const result = await firstValueFrom(result$);
-
-      expect(result).toEqual(false);
     });
 
     describe('EdDSA', () => {
@@ -1163,153 +1028,151 @@ describe('TokenValidationService', () => {
   });
 
   describe('validateStateFromHashCallback', () => {
-    it('should return true when state and localstate match', () => {
-      const result = tokenValidationService.validateStateFromHashCallback(
-        'sssd',
-        'sssd',
-        { configId: 'configId1' }
-      );
+    it.each([
+      { description: 'match', localState: 'sssd', expected: true },
+      { description: 'do not match', localState: 'bad', expected: false },
+    ])(
+      'should return $expected when state and local state $description',
+      ({ localState, expected }) => {
+        // Act
+        const result = tokenValidationService.validateStateFromHashCallback(
+          'sssd',
+          localState,
+          { configId: 'configId1' }
+        );
 
-      expect(result).toEqual(true);
-    });
-
-    it('should return false when state and local state do not match', () => {
-      const result = tokenValidationService.validateStateFromHashCallback(
-        'sssd',
-        'bad',
-        { configId: 'configId1' }
-      );
-
-      expect(result).toEqual(false);
-    });
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
   });
 
   describe('validateIdTokenExpNotExpired', () => {
-    it('should return false when getTokenExpirationDate returns null', () => {
-      vi.spyOn(tokenHelperService, 'getTokenExpirationDate').mockReturnValue(
-        null as unknown as Date
-      );
-      const notExpired = tokenValidationService.validateIdTokenExpNotExpired(
-        'idToken',
-        { configId: 'configId1' },
-        0
-      );
+    it.each([
+      {
+        description: 'getTokenExpirationDate returns null',
+        expirationDate: null as unknown as Date,
+        idToken: 'idToken',
+      },
+      {
+        description: 'token is expired',
+        expirationDate: new Date(1589210086 * 1000),
+        idToken: b2cToken,
+      },
+    ])(
+      'should return false when $description',
+      ({ expirationDate, idToken }) => {
+        // Arrange
+        vi.spyOn(tokenHelperService, 'getTokenExpirationDate').mockReturnValue(
+          expirationDate
+        );
 
-      expect(notExpired).toEqual(false);
-    });
+        // Act
+        const notExpired = tokenValidationService.validateIdTokenExpNotExpired(
+          idToken,
+          { configId: 'configId1' },
+          0
+        );
 
-    it('should return false if token is expired', () => {
-      // exp: 1589210086 -> Mon May 11 2020 15:14:46 GMT+0000
-      vi.spyOn(tokenHelperService, 'getTokenExpirationDate').mockReturnValue(
-        new Date(1589210086 * 1000)
-      );
-      const idToken =
-        'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
-      const notExpired = tokenValidationService.validateIdTokenExpNotExpired(
-        idToken,
-        { configId: 'configId1' },
-        0
-      );
-
-      expect(notExpired).toEqual(false);
-    });
+        // Assert
+        expect(notExpired).toEqual(false);
+      }
+    );
   });
 
   describe('validateAccessTokenNotExpired', () => {
-    const testCases = [
+    it.each([
       {
         // Mon Jan 19 1970 10:26:50 GMT+0100,
+        description: 'a date in the past',
         date: new Date(1589210086),
         offsetSeconds: 0,
         expectedResult: false,
       },
       {
         // Sun Nov 01 2550 00:00:00 GMT+0100
+        description: 'a date in the future',
         date: new Date(2550, 10),
         offsetSeconds: 0,
         expectedResult: true,
       },
       {
+        description: 'no date',
         date: null,
         offsetSeconds: 300,
         expectedResult: true,
       },
-    ];
-
-    testCases.forEach(({ date, offsetSeconds, expectedResult }) => {
-      it(`should return ${expectedResult} if ${date} is given with an offset of ${offsetSeconds}`, () => {
+    ])(
+      'should return $expectedResult if $description is given with an offset of $offsetSeconds',
+      ({ date, offsetSeconds, expectedResult }) => {
+        // Act
         const notExpired = tokenValidationService.validateAccessTokenNotExpired(
           date as Date,
           { configId: 'configId1' },
           offsetSeconds
         );
 
+        // Assert
         expect(notExpired).toEqual(expectedResult);
-      });
-    });
+      }
+    );
   });
 
   describe('hasIdTokenExpired', () => {
     it('should return true if token has expired', () => {
-      // exp: 1589210086 -> Mon May 11 2020 15:14:46 GMT+0000
+      // Arrange
       vi.spyOn(tokenHelperService, 'getTokenExpirationDate').mockReturnValue(
         new Date(1589210086 * 1000)
       );
-      const idToken =
-        'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsifQ.eyJleHAiOjE1ODkyMTAwODYsIm5iZiI6MTU4OTIwNjQ4NiwidmVyIjoiMS4wIiwiaXNzIjoiaHR0cHM6Ly9kYW1pZW5ib2QuYjJjbG9naW4uY29tL2EwOTU4ZjQ1LTE5NWItNDAzNi05MjU5LWRlMmY3ZTU5NGRiNi92Mi4wLyIsInN1YiI6ImY4MzZmMzgwLTNjNjQtNDgwMi04ZGJjLTAxMTk4MWMwNjhmNSIsImF1ZCI6ImYxOTM0YTZlLTk1OGQtNDE5OC05ZjM2LTYxMjdjZmM0Y2RiMyIsIm5vbmNlIjoiMDA3YzQxNTNiNmEwNTE3YzBlNDk3NDc2ZmIyNDk5NDhlYzVjbE92UVEiLCJpYXQiOjE1ODkyMDY0ODYsImF1dGhfdGltZSI6MTU4OTIwNjQ4NiwibmFtZSI6ImRhbWllbmJvZCIsImVtYWlscyI6WyJkYW1pZW5AZGFtaWVuYm9kLm9ubWljcm9zb2Z0LmNvbSJdLCJ0ZnAiOiJCMkNfMV9iMmNwb2xpY3lkYW1pZW4iLCJhdF9oYXNoIjoiWmswZktKU19wWWhPcE04SUJhMTJmdyJ9.E5Z-0kOzNU7LBkeVHHMyNoER8TUapGzUUfXmW6gVu4v6QMM5fQ4sJ7KC8PHh8lBFYiCnaDiTtpn3QytUwjXEFnLDAX5qcZT1aPoEgL_OmZMC-8y-4GyHp35l7VFD4iNYM9fJmLE8SYHTVl7eWPlXSyz37Ip0ciiV0Fd6eoksD_aVc-hkIqngDfE4fR8ZKfv4yLTNN_SfknFfuJbZ56yN-zIBL4GkuHsbQCBYpjtWQ62v98p1jO7NhHKV5JP2ec_Ge6oYc_bKTrE6OIX38RJ2rIm7zU16mtdjnl_350Nw3ytHcTPnA1VpP_VLElCfe83jr5aDHc_UQRYaAcWlOgvmVg';
-      const result = tokenValidationService.hasIdTokenExpired(idToken, {
+
+      // Act
+      const result = tokenValidationService.hasIdTokenExpired(b2cToken, {
         configId: 'configId1',
       });
 
+      // Assert
       expect(result).toBe(true);
     });
 
-    it('should return false if token has not expired using offset', () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date('2050-02-12T08:00:00.000Z'));
-
-      try {
+    it.each([
+      {
         // expires 60 seconds after "now"; an offset of 30 seconds keeps it valid
-        const tokenExpires = new Date('2050-02-12T08:01:00.000Z');
-
-        vi.spyOn(tokenHelperService, 'getTokenExpirationDate').mockReturnValue(
-          tokenExpires
-        );
-
-        const result = tokenValidationService.hasIdTokenExpired(
-          'idToken',
-          { configId: 'configId1' },
-          30
-        );
-
-        expect(result).toBe(false);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it('should return true if token has not expired yet but expires within the offset', () => {
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date('2050-02-12T08:00:00.000Z'));
-
-      try {
+        description: 'an offset of 30s',
+        offsetSeconds: 30,
+        expected: false,
+      },
+      {
         // expires 60 seconds after "now"; an offset of 90 seconds treats it as expired
-        const tokenExpires = new Date('2050-02-12T08:01:00.000Z');
+        description: 'an offset of 90s',
+        offsetSeconds: 90,
+        expected: true,
+      },
+    ])(
+      'should return $expected if the token expires in 60s and $description is used',
+      ({ offsetSeconds, expected }) => {
+        // Arrange
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2050-02-12T08:00:00.000Z'));
 
-        vi.spyOn(tokenHelperService, 'getTokenExpirationDate').mockReturnValue(
-          tokenExpires
-        );
+        try {
+          vi.spyOn(
+            tokenHelperService,
+            'getTokenExpirationDate'
+          ).mockReturnValue(new Date('2050-02-12T08:01:00.000Z'));
 
-        const result = tokenValidationService.hasIdTokenExpired(
-          'idToken',
-          { configId: 'configId1' },
-          90
-        );
+          // Act
+          const result = tokenValidationService.hasIdTokenExpired(
+            'idToken',
+            { configId: 'configId1' },
+            offsetSeconds
+          );
 
-        expect(result).toBe(true);
-      } finally {
-        vi.useRealTimers();
+          // Assert
+          expect(result).toBe(expected);
+        } finally {
+          vi.useRealTimers();
+        }
       }
-    });
+    );
   });
 });
