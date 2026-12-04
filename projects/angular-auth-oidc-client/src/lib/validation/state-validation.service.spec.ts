@@ -16,6 +16,18 @@ import { StateValidationService } from './state-validation.service';
 import { TokenValidationService } from './token-validation.service';
 import { ValidationResult } from './validation-result';
 
+type IdTokenCheck =
+  | 'validateSignatureIdToken'
+  | 'validateIdTokenNonce'
+  | 'validateRequiredIdToken'
+  | 'validateIdTokenIatMaxOffset'
+  | 'validateIdTokenIss'
+  | 'validateIdTokenAud'
+  | 'validateIdTokenAzpExistsIfMoreThanOneAud'
+  | 'validateIdTokenAzpValid'
+  | 'validateIdTokenExpNotExpired'
+  | 'validateIdTokenAtHash';
+
 describe('State Validation Service', () => {
   let stateValidationService: StateValidationService;
   let tokenValidationService: TokenValidationService;
@@ -80,6 +92,7 @@ describe('State Validation Service', () => {
   });
 
   it('should create', () => {
+    // Assert
     expect(stateValidationService).toBeTruthy();
     expect(tokenValidationService).toBeTruthy();
   });
@@ -198,247 +211,113 @@ describe('State Validation Service', () => {
         .mockImplementation(() => undefined);
     });
 
-    it('should be valid when the new id_token claims match the existing id_token and auth_time validation is disabled', async () => {
-      configRefresh.disableRefreshIdTokenAuthTimeValidation = true;
-      arrangeNewIdTokenClaims(createClaims());
+    it.each<{
+      description: string;
+      configOverrides: Partial<OpenIdConfiguration>;
+      newClaimOverrides: Record<string, unknown>;
+      existingToken: string | null;
+    }>([
+      {
+        description: 'claims match and auth_time check is off',
+        configOverrides: { disableRefreshIdTokenAuthTimeValidation: true },
+        newClaimOverrides: {},
+        existingToken: existingIdToken,
+      },
+      {
+        description: 'all claims including auth_time match',
+        configOverrides: {},
+        newClaimOverrides: {},
+        existingToken: existingIdToken,
+      },
+      {
+        description: 'there is no existing id_token',
+        configOverrides: {},
+        newClaimOverrides: { iss: 'other-iss' },
+        existingToken: null,
+      },
+      {
+        description: 'refresh tokens are not used',
+        configOverrides: { useRefreshToken: false },
+        newClaimOverrides: { iss: 'other-iss' },
+        existingToken: existingIdToken,
+      },
+    ])(
+      'should be valid when $description',
+      async ({ configOverrides, newClaimOverrides, existingToken }) => {
+        // Arrange
+        Object.assign(configRefresh, configOverrides);
+        arrangeNewIdTokenClaims({ ...createClaims(), ...newClaimOverrides });
 
-      const state = await getValidatedStateResult();
+        // Act
+        const state = await getValidatedStateResult(
+          createRefreshCallbackContext(existingToken)
+        );
 
-      expect(state.authResponseIsValid).toBe(true);
-      expect(state.state).toBe(ValidationResult.Ok);
-    });
+        // Assert
+        expect(state.authResponseIsValid).toBe(true);
+        expect(state.state).toBe(ValidationResult.Ok);
+      }
+    );
 
-    it('should be valid when all new id_token claims including auth_time match the existing id_token', async () => {
-      arrangeNewIdTokenClaims(createClaims());
+    it.each([
+      {
+        description: 'has a different iss',
+        newClaimOverrides: {
+          iss: 'https://damienbod.b2clogin.ch/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
+        },
+        logFragment: 'iss do not match',
+      },
+      {
+        description: 'has a different sub',
+        newClaimOverrides: { sub: 'f836f380-3c64-4802-8dbc-011981c068f7' },
+        logFragment: 'sub do not match',
+      },
+      {
+        description: 'has a different auth_time',
+        newClaimOverrides: { auth_time: 1589206488 },
+        logFragment: 'auth_time do not match',
+      },
+      {
+        description: 'has a different aud',
+        newClaimOverrides: { aud: 'bad' },
+        logFragment: 'aud in new id_token is not valid',
+      },
+      {
+        description: 'has an azp the existing token lacks',
+        newClaimOverrides: { azp: 'no bad' },
+        logFragment: 'azp do not match',
+      },
+    ])(
+      'should be invalid when the new id_token $description',
+      async ({ newClaimOverrides, logFragment }) => {
+        // Arrange
+        arrangeNewIdTokenClaims({ ...createClaims(), ...newClaimOverrides });
 
-      const state = await getValidatedStateResult();
+        // Act
+        const state = await getValidatedStateResult();
 
-      expect(state.authResponseIsValid).toBe(true);
-      expect(state.state).toBe(ValidationResult.Ok);
-    });
-
-    it('should be valid when there is no existing id_token to compare with', async () => {
-      arrangeNewIdTokenClaims({ ...createClaims(), iss: 'other-iss' });
-
-      const state = await getValidatedStateResult(
-        createRefreshCallbackContext(null)
-      );
-
-      expect(state.authResponseIsValid).toBe(true);
-      expect(state.state).toBe(ValidationResult.Ok);
-    });
-
-    it('should not compare the claims when refresh tokens are not used', async () => {
-      configRefresh.useRefreshToken = false;
-      arrangeNewIdTokenClaims({ ...createClaims(), iss: 'other-iss' });
-
-      const state = await getValidatedStateResult();
-
-      expect(state.authResponseIsValid).toBe(true);
-      expect(state.state).toBe(ValidationResult.Ok);
-    });
-
-    it('should be invalid when the iss of the new id_token differs', async () => {
-      arrangeNewIdTokenClaims({
-        ...createClaims(),
-        iss: 'https://damienbod.b2clogin.ch/a0958f45-195b-4036-9259-de2f7e594db6/v2.0/',
-      });
-
-      const state = await getValidatedStateResult();
-
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(
-        ValidationResult.IncorrectIdTokenClaimsAfterRefresh
-      );
-      expect(logDebugSpy).toHaveBeenCalledWith(
-        configRefresh,
-        expect.stringContaining('iss do not match')
-      );
-    });
-
-    it('should be invalid when the sub of the new id_token differs', async () => {
-      arrangeNewIdTokenClaims({
-        ...createClaims(),
-        sub: 'f836f380-3c64-4802-8dbc-011981c068f7',
-      });
-
-      const state = await getValidatedStateResult();
-
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(
-        ValidationResult.IncorrectIdTokenClaimsAfterRefresh
-      );
-      expect(logDebugSpy).toHaveBeenCalledWith(
-        configRefresh,
-        expect.stringContaining('sub do not match')
-      );
-    });
-
-    it('should be invalid when the auth_time of the new id_token differs', async () => {
-      arrangeNewIdTokenClaims({ ...createClaims(), auth_time: 1589206488 });
-
-      const state = await getValidatedStateResult();
-
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(
-        ValidationResult.IncorrectIdTokenClaimsAfterRefresh
-      );
-      expect(logDebugSpy).toHaveBeenCalledWith(
-        configRefresh,
-        expect.stringContaining('auth_time do not match')
-      );
-    });
-
-    it('should be invalid when the aud of the new id_token differs', async () => {
-      arrangeNewIdTokenClaims({ ...createClaims(), aud: 'bad' });
-
-      const state = await getValidatedStateResult();
-
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(
-        ValidationResult.IncorrectIdTokenClaimsAfterRefresh
-      );
-      expect(logDebugSpy).toHaveBeenCalledWith(
-        configRefresh,
-        expect.stringContaining('aud in new id_token is not valid')
-      );
-    });
-
-    it('should be invalid when the new id_token has an azp the existing id_token does not have', async () => {
-      arrangeNewIdTokenClaims({ ...createClaims(), azp: 'no bad' });
-
-      const state = await getValidatedStateResult();
-
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(
-        ValidationResult.IncorrectIdTokenClaimsAfterRefresh
-      );
-      expect(logDebugSpy).toHaveBeenCalledWith(
-        configRefresh,
-        expect.stringContaining('azp do not match')
-      );
-    });
+        // Assert
+        expect(state.authResponseIsValid).toBe(false);
+        expect(state.state).toBe(
+          ValidationResult.IncorrectIdTokenClaimsAfterRefresh
+        );
+        expect(logDebugSpy).toHaveBeenCalledWith(
+          configRefresh,
+          expect.stringContaining(logFragment)
+        );
+      }
+    );
   });
 
   describe('getValidatedStateResult', () => {
-    it('should return authResponseIsValid false when an empty callback context is passed', async () => {
-      const isValid = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(
-          {} as CallbackContext,
-          config
-        )
-      );
-
-      expect(isValid.authResponseIsValid).toBe(false);
-    });
-
-    it('should return authResponseIsValid false when null is passed', async () => {
-      const isValid = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(
-          null as unknown as CallbackContext,
-          config
-        )
-      );
-
-      expect(isValid.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid context error', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-
-      config.responseType = 'id_token token';
-
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        false
-      );
-
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsggggggdfsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        existingIdToken: null,
-        authResult: {
-          error: 'access_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-      };
-      const isValid = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(isValid.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid result if validateIdTokenExpNotExpired is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-
-      config.responseType = 'id_token token';
-
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-
-      vi.spyOn(tokenValidationService, 'hasIdTokenExpired').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateAccessTokenNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
-        of(true)
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-
-      config.clientId = '';
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenExpNotExpired'
-      ).mockReturnValue(false);
+    function arrangeStorage(
+      endpoints: AuthWellKnownEndpoints | null = authWellKnownEndpoints
+    ): void {
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
+        (key: string) => {
+          switch (key) {
             case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
+              return endpoints;
             case 'authStateControl':
               return 'authStateControl';
             case 'authNonce':
@@ -448,62 +327,81 @@ describe('State Validation Service', () => {
           }
         }
       );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
+    }
+
+    function arrangeIdTokenChecks(
+      overrides: Partial<Record<IdTokenCheck, boolean>> = {}
+    ): void {
+      const results: Record<IdTokenCheck, boolean> = {
+        validateSignatureIdToken: true,
+        validateIdTokenNonce: true,
+        validateRequiredIdToken: true,
+        validateIdTokenIatMaxOffset: true,
+        validateIdTokenIss: true,
+        validateIdTokenAud: true,
+        validateIdTokenAzpExistsIfMoreThanOneAud: true,
+        validateIdTokenAzpValid: true,
+        validateIdTokenExpNotExpired: true,
+        validateIdTokenAtHash: true,
+        ...overrides,
       };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback id token expired'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid result if validateStateFromHashCallback is false', async () => {
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            default:
-              return undefined;
-          }
-        }
-      );
 
       vi.spyOn(
         tokenValidationService,
         'validateStateFromHashCallback'
-      ).mockReturnValue(false);
+      ).mockReturnValue(true);
+      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
+        'decoded_id_token'
+      );
+      vi.spyOn(tokenValidationService, 'hasIdTokenExpired').mockReturnValue(
+        false
+      );
+      vi.spyOn(
+        tokenValidationService,
+        'validateAccessTokenNotExpired'
+      ).mockReturnValue(true);
+      vi.spyOn(
+        tokenValidationService,
+        'validateSignatureIdToken'
+      ).mockReturnValue(of(results.validateSignatureIdToken));
+      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
+        results.validateIdTokenNonce
+      );
+      vi.spyOn(
+        tokenValidationService,
+        'validateRequiredIdToken'
+      ).mockReturnValue(results.validateRequiredIdToken);
+      vi.spyOn(
+        tokenValidationService,
+        'validateIdTokenIatMaxOffset'
+      ).mockReturnValue(results.validateIdTokenIatMaxOffset);
+      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
+        results.validateIdTokenIss
+      );
+      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
+        results.validateIdTokenAud
+      );
+      vi.spyOn(
+        tokenValidationService,
+        'validateIdTokenAzpExistsIfMoreThanOneAud'
+      ).mockReturnValue(results.validateIdTokenAzpExistsIfMoreThanOneAud);
+      vi.spyOn(
+        tokenValidationService,
+        'validateIdTokenAzpValid'
+      ).mockReturnValue(results.validateIdTokenAzpValid);
+      vi.spyOn(
+        tokenValidationService,
+        'validateIdTokenExpNotExpired'
+      ).mockReturnValue(results.validateIdTokenExpNotExpired);
+      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
+        of(results.validateIdTokenAtHash)
+      );
+    }
 
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
+    function createCallbackContext(
+      overrides: Partial<CallbackContext> = {}
+    ): CallbackContext {
+      return {
         code: 'fdffsdfsdf',
         refreshToken: '',
         state: 'fdffsdfhhhhsdf',
@@ -516,17 +414,84 @@ describe('State Validation Service', () => {
         jwtKeys: null,
         validationResult: null,
         existingIdToken: null,
+        ...overrides,
       };
-      const state = await firstValueFrom(
+    }
+
+    it.each([
+      {
+        description: 'an empty callback context is passed',
+        callbackContext: {} as CallbackContext,
+      },
+      {
+        description: 'null is passed',
+        callbackContext: null as unknown as CallbackContext,
+      },
+    ])(
+      'should return authResponseIsValid false when $description',
+      async ({ callbackContext }) => {
+        // Act
+        const isValid = await firstValueFrom(
+          stateValidationService.getValidatedStateResult(
+            callbackContext,
+            config
+          )
+        );
+
+        // Assert
+        expect(isValid.authResponseIsValid).toBe(false);
+      }
+    );
+
+    it('should return invalid context error', async () => {
+      // Arrange
+      vi.spyOn(
+        tokenValidationService,
+        'validateStateFromHashCallback'
+      ).mockReturnValue(true);
+      config.responseType = 'id_token token';
+      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
+      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
+        false
+      );
+      const callbackContext = createCallbackContext({
+        state: 'fdffsggggggdfsdf',
+        authResult: {
+          error: 'access_tokenTEST',
+        },
+      });
+      // Act
+      const isValid = await firstValueFrom(
         stateValidationService.getValidatedStateResult(callbackContext, config)
       );
 
+      // Assert
+      expect(isValid.authResponseIsValid).toBe(false);
+    });
+
+    it('should return invalid result if validateStateFromHashCallback is false', async () => {
+      // Arrange
+      arrangeStorage();
+      vi.spyOn(
+        tokenValidationService,
+        'validateStateFromHashCallback'
+      ).mockReturnValue(false);
+      const logWarningSpy = vi
+        .spyOn(loggerService, 'logWarning')
+        .mockImplementation(() => undefined);
+      // Act
+      const state = await firstValueFrom(
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext(),
+          config
+        )
+      );
+
+      // Assert
       expect(
         tokenValidationService.validateStateFromHashCallback
       ).toHaveBeenCalled();
-
       expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
       expect(logWarningSpy).toHaveBeenCalledWith(
         config,
         'authCallback incorrect state'
@@ -538,94 +503,23 @@ describe('State Validation Service', () => {
     });
 
     it('should set the access_token and be valid if response_type is "id_token token"', async () => {
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'hasIdTokenExpired').mockReturnValue(
-        false
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateAccessTokenNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenExpNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
-        of(true)
-      );
-
+      // Arrange
+      arrangeIdTokenChecks();
+      arrangeStorage();
       config.maxIdTokenIatOffsetAllowedInSeconds = 0;
       config.clientId = '';
       config.autoCleanStateAfterAuthentication = false;
       config.responseType = 'id_token token';
 
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
+      // Act
       const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext(),
+          config
+        )
       );
 
+      // Assert
       expect(state.accessToken).toBe('access_tokenTEST');
       expect(state.idToken).toBe('id_tokenTEST');
       expect(state.decodedIdToken).toBe('decoded_id_token');
@@ -633,120 +527,26 @@ describe('State Validation Service', () => {
     });
 
     it('should return invalid result if validateSignatureIdToken is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
+      // Arrange
       config.responseType = 'id_token token';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(false));
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            default:
-              return undefined;
-          }
-        }
-      );
+      arrangeIdTokenChecks({ validateSignatureIdToken: false });
+      arrangeStorage();
       const logDebugSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
+      // Act
       const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext(),
+          config
+        )
       );
 
+      // Assert
       expect(vi.mocked(logDebugSpy).mock.calls).toEqual([
         [config, 'authCallback Signature validation failed id_token'],
         [config, 'authCallback token(s) invalid'],
       ]);
-
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid result if validateIdTokenNonce is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      config.responseType = 'id_token token';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        false
-      );
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback incorrect nonce, did you call the checkAuth() method multiple times?'
-      );
       expect(state.accessToken).toBe('access_tokenTEST');
       expect(state.idToken).toBe('id_tokenTEST');
       expect(state.decodedIdToken).toBe('decoded_id_token');
@@ -754,65 +554,22 @@ describe('State Validation Service', () => {
     });
 
     it('should return invalid result if validateRequiredIdToken is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-
+      // Arrange
       config.responseType = 'id_token token';
-
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(false);
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
+      arrangeIdTokenChecks({ validateRequiredIdToken: false });
+      arrangeStorage();
       const logDebugSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
+      // Act
       const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext(),
+          config
+        )
       );
 
+      // Assert
       expect(logDebugSpy).toHaveBeenCalledWith(
         config,
         'authCallback Validation, one of the REQUIRED properties missing from id_token'
@@ -827,573 +584,136 @@ describe('State Validation Service', () => {
       expect(state.authResponseIsValid).toBe(false);
     });
 
-    it('should return invalid result if validateIdTokenIatMaxOffset is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
+    it.each<{
+      failingCheck: IdTokenCheck;
+      suffix: string;
+      withoutAuthWellKnownEndpoints?: boolean;
+      warning: string;
+      expectedState: ValidationResult;
+    }>([
+      {
+        failingCheck: 'validateIdTokenExpNotExpired',
+        suffix: '',
+        warning: 'authCallback id token expired',
+        expectedState: ValidationResult.TokenExpired,
+      },
+      {
+        failingCheck: 'validateIdTokenNonce',
+        suffix: '',
+        warning:
+          'authCallback incorrect nonce, did you call the checkAuth() method multiple times?',
+        expectedState: ValidationResult.IncorrectNonce,
+      },
+      {
+        failingCheck: 'validateIdTokenIatMaxOffset',
+        suffix: '',
+        warning:
+          'authCallback Validation, iat rejected id_token was issued too far away from the current time',
+        expectedState: ValidationResult.MaxOffsetExpired,
+      },
+      {
+        failingCheck: 'validateIdTokenIss',
+        suffix: ' and has authWellKnownEndPoints',
+        warning:
+          'authCallback incorrect iss does not match authWellKnownEndpoints issuer',
+        expectedState: ValidationResult.IssDoesNotMatchIssuer,
+      },
+      {
+        failingCheck: 'validateIdTokenIss',
+        suffix: ' and has no authWellKnownEndPoints',
+        withoutAuthWellKnownEndpoints: true,
+        warning: 'authWellKnownEndpoints is undefined',
+        expectedState: ValidationResult.NoAuthWellKnownEndPoints,
+      },
+      {
+        failingCheck: 'validateIdTokenAud',
+        suffix: '',
+        warning: 'authCallback incorrect aud',
+        expectedState: ValidationResult.IncorrectAud,
+      },
+      {
+        failingCheck: 'validateIdTokenAzpExistsIfMoreThanOneAud',
+        suffix: '',
+        warning: 'authCallback missing azp',
+        expectedState: ValidationResult.IncorrectAzp,
+      },
+      {
+        failingCheck: 'validateIdTokenAzpValid',
+        suffix: '',
+        warning: 'authCallback incorrect azp',
+        expectedState: ValidationResult.IncorrectAzp,
+      },
+      {
+        failingCheck: 'validateIdTokenAtHash',
+        suffix: '',
+        warning: 'authCallback incorrect at_hash',
+        expectedState: ValidationResult.IncorrectAtHash,
+      },
+    ])(
+      'should return invalid result if $failingCheck is false$suffix',
+      async ({
+        failingCheck,
+        withoutAuthWellKnownEndpoints,
+        warning,
+        expectedState,
+      }) => {
+        // Arrange
+        config.responseType = 'id_token token';
+        config.maxIdTokenIatOffsetAllowedInSeconds = 0;
+        config.clientId = '';
+        arrangeIdTokenChecks({ [failingCheck]: false });
+        arrangeStorage(
+          withoutAuthWellKnownEndpoints ? null : authWellKnownEndpoints
+        );
+        const logWarningSpy = vi
+          .spyOn(loggerService, 'logWarning')
+          .mockImplementation(() => undefined);
+        // Act
+        const state = await firstValueFrom(
+          stateValidationService.getValidatedStateResult(
+            createCallbackContext(),
+            config
+          )
+        );
 
-      config.responseType = 'id_token token';
-
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(false);
-
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback Validation, iat rejected id_token was issued too far away from the current time'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid result if validateIdTokenIss is false and has authWellKnownEndPoints', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-
-      config.responseType = 'id_token token';
-
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        false
-      );
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback incorrect iss does not match authWellKnownEndpoints issuer'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid result if validateIdTokenIss is false and has no authWellKnownEndPoints', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      config.responseType = 'id_token token';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return null;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authWellKnownEndpoints is undefined'
-      );
-
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(ValidationResult.NoAuthWellKnownEndPoints);
-    });
-
-    it('should return invalid result if validateIdTokenAud is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      config.responseType = 'id_token token';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        false
-      );
-
-      config.clientId = '';
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback incorrect aud'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-    });
-
-    it('should return invalid result if validateIdTokenAzpExistsIfMoreThanOneAud is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      config.responseType = 'id_token token';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(false);
-
-      config.clientId = '';
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback missing azp'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(ValidationResult.IncorrectAzp);
-    });
-
-    it('should return invalid result if validateIdTokenAzpValid is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      config.responseType = 'id_token token';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(false);
-
-      config.clientId = '';
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback incorrect azp'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-      expect(state.state).toBe(ValidationResult.IncorrectAzp);
-    });
+        // Assert
+        expect(logWarningSpy).toHaveBeenCalledTimes(1);
+        expect(logWarningSpy).toHaveBeenCalledWith(config, warning);
+        expect(state.accessToken).toBe('access_tokenTEST');
+        expect(state.idToken).toBe('id_tokenTEST');
+        expect(state.decodedIdToken).toBe('decoded_id_token');
+        expect(state.authResponseIsValid).toBe(false);
+        expect(state.state).toBe(expectedState);
+      }
+    );
 
     it('should return invalid result if the id_token claims after a refresh do not match the existing id_token', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
+      // Arrange
       config.responseType = 'id_token token';
+      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
+      config.useRefreshToken = true;
+      config.clientId = '';
+      arrangeIdTokenChecks();
       vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockImplementation(
         (token: any) =>
           token === 'existing_id_token'
             ? { iss: 'other-iss' }
             : 'decoded_id_token'
       );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(true);
-      config.useRefreshToken = true;
-
-      config.clientId = '';
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
+      arrangeStorage();
       const logWarningSpy = vi
         .spyOn(loggerService, 'logWarning')
         .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: 'existing_id_token',
-      };
+      // Act
       const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext({ existingIdToken: 'existing_id_token' }),
+          config
+        )
       );
 
+      // Assert
       expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
       expect(logWarningSpy).toHaveBeenCalledWith(
         config,
         'authCallback pre, post id_token claims do not match in refresh'
@@ -1408,95 +728,25 @@ describe('State Validation Service', () => {
     });
 
     it('should be valid if response_type does not equal "id_token token"', async () => {
-      vi.spyOn(tokenValidationService, 'hasIdTokenExpired').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateAccessTokenNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
-        of(true)
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
+      // Arrange
+      arrangeIdTokenChecks();
+      arrangeStorage();
       config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
       config.clientId = '';
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenExpNotExpired'
-      ).mockReturnValue(true);
       config.responseType = 'NOT id_token token';
       config.autoCleanStateAfterAuthentication = false;
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
       const logDebugSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
+      // Act
       const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext(),
+          config
+        )
       );
 
+      // Assert
       expect(logDebugSpy).toHaveBeenCalledWith(
         config,
         'authCallback token(s) validated, continue'
@@ -1511,200 +761,24 @@ describe('State Validation Service', () => {
       expect(state.authResponseIsValid).toBe(true);
     });
 
-    it('should be invalid if validateIdTokenAtHash is false', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      config.clientId = '';
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenExpNotExpired'
-      ).mockReturnValue(true);
-      config.responseType = 'id_token token';
-      config.autoCleanStateAfterAuthentication = false;
-      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
-        of(false)
-      );
-
-      vi.spyOn(tokenValidationService, 'hasIdTokenExpired').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateAccessTokenNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(true);
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const logWarningSpy = vi
-        .spyOn(loggerService, 'logWarning')
-        .mockImplementation(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
-      const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(logWarningSpy).toHaveBeenCalledTimes(1);
-
-      expect(logWarningSpy).toHaveBeenCalledWith(
-        config,
-        'authCallback incorrect at_hash'
-      );
-      expect(state.accessToken).toBe('access_tokenTEST');
-      expect(state.idToken).toBe('id_tokenTEST');
-      expect(state.decodedIdToken).toBe('decoded_id_token');
-      expect(state.authResponseIsValid).toBe(false);
-    });
-
     it('should return valid result if validateIdTokenIss is false and iss_validation_off is true', async () => {
+      // Arrange
       config.issValidationOff = true;
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        false
-      );
-
-      vi.spyOn(tokenValidationService, 'hasIdTokenExpired').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateAccessTokenNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpExistsIfMoreThanOneAud'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenAzpValid'
-      ).mockReturnValue(true);
-
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenExpNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
-        of(true)
-      );
       config.responseType = 'id_token token';
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
+      arrangeIdTokenChecks({ validateIdTokenIss: false });
+      arrangeStorage();
       const logDebugSpy = vi
         .spyOn(loggerService, 'logDebug')
-        .mockReturnValue(undefined); // .and.callFake(() => undefined);
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        authResult: {
-          access_token: 'access_tokenTEST',
-          id_token: 'id_tokenTEST',
-        },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
+        .mockReturnValue(undefined);
+      // Act
       const state = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
+        stateValidationService.getValidatedStateResult(
+          createCallbackContext(),
+          config
+        )
       );
 
+      // Assert
       expect(vi.mocked(logDebugSpy).mock.calls).toEqual([
         [config, 'iss validation is turned off, this is not recommended!'],
         [config, 'authCallback token(s) validated, continue'],
@@ -1717,154 +791,82 @@ describe('State Validation Service', () => {
     });
 
     it('should return valid if there is no id_token', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-
+      // Arrange
+      arrangeIdTokenChecks();
+      arrangeStorage();
       config.responseType = 'code';
-      vi.spyOn(tokenHelperService, 'getPayloadFromToken').mockReturnValue(
-        'decoded_id_token'
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateSignatureIdToken'
-      ).mockReturnValue(of(true));
-      vi.spyOn(tokenValidationService, 'validateIdTokenNonce').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateRequiredIdToken'
-      ).mockReturnValue(true);
       config.maxIdTokenIatOffsetAllowedInSeconds = 0;
       config.clientId = '';
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenIatMaxOffset'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenAud').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        tokenValidationService,
-        'validateIdTokenExpNotExpired'
-      ).mockReturnValue(true);
-      vi.spyOn(tokenValidationService, 'validateIdTokenIss').mockReturnValue(
-        true
-      );
-      vi.spyOn(tokenValidationService, 'validateIdTokenAtHash').mockReturnValue(
-        of(true)
-      );
-
       config.autoCleanStateAfterAuthentication = false;
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          switch (args[0]) {
-            case 'authWellKnownEndPoints':
-              return authWellKnownEndpoints;
-            case 'authStateControl':
-              return 'authStateControl';
-            case 'authNonce':
-              return 'authNonce';
-            default:
-              return undefined;
-          }
-        }
-      );
-      const callbackContext = {
-        code: 'fdffsdfsdf',
-        refreshToken: '',
-        state: 'fdffsdfhhhhsdf',
-        sessionState: 'fdffsggggggdfsdf',
+      const callbackContext = createCallbackContext({
         authResult: {
           access_token: 'access_tokenTEST',
           id_token: '',
         },
-        isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-        existingIdToken: null,
-      };
+      });
+      // Act
       const state = await firstValueFrom(
         stateValidationService.getValidatedStateResult(callbackContext, config)
       );
 
+      // Assert
       expect(state.accessToken).toBe('access_tokenTEST');
       expect(state.idToken).toBe('');
       expect(state.decodedIdToken).toBeDefined();
       expect(state.authResponseIsValid).toBe(true);
     });
 
-    it('should return OK if disableIdTokenValidation is true', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowImplicitFlowWithAccessToken'
-      ).mockReturnValue(false);
-      vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
-
-      config.responseType = 'id_token token';
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      config.disableIdTokenValidation = true;
-
-      const callbackContext = {
-        code: 'fdffsdfsdf',
+    it.each([
+      {
+        description: 'disableIdTokenValidation is true',
+        disableIdTokenValidation: true,
         refreshToken: '',
-        state: 'fdffsggggggdfsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        existingIdToken: null,
-        authResult: {},
         isRenewProcess: false,
-        jwtKeys: null,
-        validationResult: null,
-      };
-      const isValid = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
-
-      expect(isValid.state).toBe(ValidationResult.Ok);
-      expect(isValid.authResponseIsValid).toBe(true);
-    });
-
-    it('should return OK if disableIdTokenValidation is false but inrefreshtokenflow and no id token is returned', async () => {
-      vi.spyOn(
-        tokenValidationService,
-        'validateStateFromHashCallback'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowImplicitFlowWithAccessToken'
-      ).mockReturnValue(false);
-      vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
-
-      config.responseType = 'id_token token';
-      config.maxIdTokenIatOffsetAllowedInSeconds = 0;
-      config.disableIdTokenValidation = false;
-
-      const callbackContext = {
-        code: 'fdffsdfsdf',
+      },
+      {
+        description:
+          'disableIdTokenValidation is false but inrefreshtokenflow and no id token is returned',
+        disableIdTokenValidation: false,
         refreshToken: 'something',
-        state: 'fdffsggggggdfsdf',
-        sessionState: 'fdffsggggggdfsdf',
-        existingIdToken: null,
-        authResult: {},
         isRenewProcess: true,
-        jwtKeys: null,
-        validationResult: null,
-      };
-      const isValid = await firstValueFrom(
-        stateValidationService.getValidatedStateResult(callbackContext, config)
-      );
+      },
+    ])(
+      'should return OK if disableIdTokenValidation is $disableIdTokenValidation and isRenewProcess is $isRenewProcess',
+      async ({ disableIdTokenValidation, refreshToken, isRenewProcess }) => {
+        // Arrange
+        vi.spyOn(
+          tokenValidationService,
+          'validateStateFromHashCallback'
+        ).mockReturnValue(true);
+        vi.spyOn(
+          flowHelper,
+          'isCurrentFlowImplicitFlowWithAccessToken'
+        ).mockReturnValue(false);
+        vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
+        config.responseType = 'id_token token';
+        config.maxIdTokenIatOffsetAllowedInSeconds = 0;
+        config.disableIdTokenValidation = disableIdTokenValidation;
+        const callbackContext = createCallbackContext({
+          state: 'fdffsggggggdfsdf',
+          refreshToken,
+          authResult: {},
+          isRenewProcess,
+        });
+        // Act
+        const isValid = await firstValueFrom(
+          stateValidationService.getValidatedStateResult(
+            callbackContext,
+            config
+          )
+        );
 
-      expect(isValid.state).toBe(ValidationResult.Ok);
-      expect(isValid.authResponseIsValid).toBe(true);
-    });
+        // Assert
+        expect(isValid.state).toBe(ValidationResult.Ok);
+        expect(isValid.authResponseIsValid).toBe(true);
+      }
+    );
   });
+
   describe('getValidatedStateResult in the refresh token flow', () => {
     // the storage is shared by all tabs, so another tab may have stored the
     // state and the nonce of its own login there

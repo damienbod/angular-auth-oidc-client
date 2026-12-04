@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   firstValueFrom,
   NEVER,
+  Observable,
   of,
   ReplaySubject,
   throwError,
@@ -28,6 +29,13 @@ import {
   MAX_RETRY_ATTEMPTS,
   RefreshSessionService,
 } from './refresh-session.service';
+
+type IFrameCompletion =
+  SilentRenewService['refreshSessionWithIFrameCompleted$'] extends Observable<
+    infer T
+  >
+    ? T
+    : never;
 
 describe('RefreshSessionService ', () => {
   beforeEach(() => {
@@ -84,112 +92,103 @@ describe('RefreshSessionService ', () => {
     userService = TestBed.inject(UserService);
   });
 
+  function arrangeRefreshTokenFlow(
+    refreshResult$: Observable<CallbackContext>
+  ): void {
+    vi.spyOn(
+      flowHelper,
+      'isCurrentFlowCodeFlowWithRefreshTokens'
+    ).mockReturnValue(true);
+    vi.spyOn(
+      authWellKnownService,
+      'queryAndStoreAuthWellKnownEndPoints'
+    ).mockReturnValue(of({}));
+    vi.spyOn(
+      refreshSessionRefreshTokenService,
+      'refreshSessionWithRefreshTokens'
+    ).mockReturnValue(refreshResult$);
+  }
+
+  function arrangeIframeFlow(completion$: Observable<IFrameCompletion>): void {
+    vi.spyOn(
+      flowHelper,
+      'isCurrentFlowCodeFlowWithRefreshTokens'
+    ).mockReturnValue(false);
+    vi.spyOn(
+      authWellKnownService,
+      'queryAndStoreAuthWellKnownEndPoints'
+    ).mockReturnValue(of({}));
+    vi.spyOn(
+      refreshSessionIframeService,
+      'refreshSessionWithIframe'
+    ).mockReturnValue(of(true));
+    vi.spyOn(
+      silentRenewService,
+      'refreshSessionWithIFrameCompleted$',
+      'get'
+    ).mockReturnValue(completion$);
+  }
+
+  function arrangeRunningSilentRenew(events$: ReplaySubject<any>): void {
+    vi.spyOn(
+      flowHelper,
+      'isCurrentFlowCodeFlowWithRefreshTokens'
+    ).mockReturnValue(true);
+    vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
+    vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(events$);
+  }
+
   it('should create', () => {
+    // Assert
     expect(refreshSessionService).toBeTruthy();
   });
 
   describe('userForceRefreshSession', () => {
-    it('should persist params refresh when extra custom params given and useRefreshToken is true', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(null as any));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        true
-      );
-      const writeSpy = vi
-        .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          useRefreshToken: true,
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-      const extraCustomParams = { extra: 'custom' };
+    it.each([
+      { useRefreshToken: true, storageKey: 'storageCustomParamsRefresh' },
+      { useRefreshToken: false, storageKey: 'storageCustomParamsAuthRequest' },
+    ])(
+      'should persist $storageKey when extra custom params given and useRefreshToken is $useRefreshToken',
+      async ({ useRefreshToken, storageKey }) => {
+        // Arrange
+        arrangeRefreshTokenFlow(of(null as any));
+        vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
+          true
+        );
+        const writeSpy = vi
+          .spyOn(storagePersistenceService, 'write')
+          .mockReturnValue(undefined as any);
+        const allConfigs = [
+          {
+            configId: 'configId1',
+            useRefreshToken,
+            silentRenewTimeoutInSeconds: 10,
+          },
+        ];
+        const extraCustomParams = { extra: 'custom' };
 
-      await firstValueFrom(
-        refreshSessionService.userForceRefreshSession(
-          allConfigs[0],
-          allConfigs,
-          extraCustomParams
-        )
-      );
+        // Act
+        await firstValueFrom(
+          refreshSessionService.userForceRefreshSession(
+            allConfigs[0],
+            allConfigs,
+            extraCustomParams
+          )
+        );
 
-      expect(writeSpy).toHaveBeenCalledTimes(1);
-      expect(writeSpy).toHaveBeenCalledWith(
-        'storageCustomParamsRefresh',
-        extraCustomParams,
-        allConfigs[0]
-      );
-    });
-
-    it('should persist storageCustomParamsAuthRequest when extra custom params given and useRefreshToken is false', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(null as any));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        true
-      );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          useRefreshToken: false,
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-      const writeSpy = vi
-        .spyOn(storagePersistenceService, 'write')
-        .mockReturnValue(undefined as any);
-      const extraCustomParams = { extra: 'custom' };
-
-      await firstValueFrom(
-        refreshSessionService.userForceRefreshSession(
-          allConfigs[0],
-          allConfigs,
-          extraCustomParams
-        )
-      );
-
-      expect(writeSpy).toHaveBeenCalledTimes(1);
-      expect(writeSpy).toHaveBeenCalledWith(
-        'storageCustomParamsAuthRequest',
-        extraCustomParams,
-        allConfigs[0]
-      );
-    });
+        // Assert
+        expect(writeSpy).toHaveBeenCalledTimes(1);
+        expect(writeSpy).toHaveBeenCalledWith(
+          storageKey,
+          extraCustomParams,
+          allConfigs[0]
+        );
+      }
+    );
 
     it('should NOT persist customparams if no customparams are given', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(null as any));
+      // Arrange
+      arrangeRefreshTokenFlow(of(null as any));
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         true
       );
@@ -204,14 +203,17 @@ describe('RefreshSessionService ', () => {
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(undefined as any);
 
+      // Act
       await firstValueFrom(
         refreshSessionService.userForceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(writeSpy).not.toHaveBeenCalled();
     });
 
     it('should call resetSilentRenewRunning in case of an error', async () => {
+      // Arrange
       vi.spyOn(refreshSessionService, 'forceRefreshSession').mockReturnValue(
         throwError(() => new Error('error'))
       );
@@ -225,24 +227,21 @@ describe('RefreshSessionService ', () => {
           silentRenewTimeoutInSeconds: 10,
         },
       ];
+      // Act
+      const result = firstValueFrom(
+        refreshSessionService.userForceRefreshSession(allConfigs[0], allConfigs)
+      );
 
-      await expect(
-        firstValueFrom(
-          refreshSessionService.userForceRefreshSession(
-            allConfigs[0],
-            allConfigs
-          )
-        )
-      ).rejects.toBeInstanceOf(Error);
-
+      // Assert
+      await expect(result).rejects.toBeInstanceOf(Error);
       expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledTimes(1);
-
       expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledWith(
         allConfigs[0]
       );
     });
 
     it('should call resetSilentRenewRunning in case of no error', async () => {
+      // Arrange
       vi.spyOn(refreshSessionService, 'forceRefreshSession').mockReturnValue(
         of({} as LoginResponse)
       );
@@ -257,12 +256,13 @@ describe('RefreshSessionService ', () => {
         },
       ];
 
+      // Act
       await firstValueFrom(
         refreshSessionService.userForceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledTimes(1);
-
       expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledWith(
         allConfigs[0]
       );
@@ -298,54 +298,38 @@ describe('RefreshSessionService ', () => {
 
   describe('forceRefreshSession', () => {
     it('should limit the duration of the complete refresh token flow', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(NEVER);
+      // Arrange
+      arrangeRefreshTokenFlow(NEVER);
       const allConfigs = [
         {
           configId: 'configId1',
           silentRenewTimeoutInSeconds: 0.01,
         },
       ];
+      // Act
       const result = firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
       await vi.advanceTimersByTimeAsync(10);
 
+      // Assert
       await expect(result).rejects.toBeInstanceOf(TimeoutError);
     });
 
     it('should use the default timeout for the complete refresh token flow', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(NEVER);
+      // Arrange
+      arrangeRefreshTokenFlow(NEVER);
       const allConfigs = [{ configId: 'configId1' }];
       let settled = false;
+      // Act
       const result = firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       ).finally(() => (settled = true));
 
       result.catch(() => undefined);
 
+      // Assert
       await vi.advanceTimersByTimeAsync(19_900);
       expect(settled).toBe(false);
 
@@ -354,53 +338,49 @@ describe('RefreshSessionService ', () => {
       await expect(result).rejects.toBeInstanceOf(TimeoutError);
     });
 
-    it('should only start the refresh session and return idToken and accessToken if auth is true', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(null as any));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        true
-      );
-      vi.spyOn(authStateService, 'getIdToken').mockReturnValue('id-token');
-      vi.spyOn(authStateService, 'getAccessToken').mockReturnValue(
-        'access-token'
-      );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
+    it.each([
+      {
+        description: 'the refresh result is null',
+        idToken: 'id-token',
+        accessToken: 'access-token',
+      },
+      {
+        description: 'no refresh auth result is available',
+        idToken: 'stored-id-token',
+        accessToken: 'stored-access-token',
+      },
+    ])(
+      'should return the auth-state tokens ($idToken) when $description',
+      async ({ idToken, accessToken }) => {
+        // Arrange
+        arrangeRefreshTokenFlow(of(null as any));
+        vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
+          true
+        );
+        vi.spyOn(authStateService, 'getIdToken').mockReturnValue(idToken);
+        vi.spyOn(authStateService, 'getAccessToken').mockReturnValue(
+          accessToken
+        );
+        const allConfigs = [
+          {
+            configId: 'configId1',
+            silentRenewTimeoutInSeconds: 10,
+          },
+        ];
+        // Act
+        const result = await firstValueFrom(
+          refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
+        );
 
-      expect(result.idToken).toEqual('id-token');
-      expect(result.accessToken).toEqual('access-token');
-    });
+        // Assert
+        expect(result.idToken).toEqual(idToken);
+        expect(result.accessToken).toEqual(accessToken);
+      }
+    );
 
     it('should only start the refresh session and return null if auth is false', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(null as any));
+      // Arrange
+      arrangeRefreshTokenFlow(of(null as any));
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         false
       );
@@ -410,10 +390,12 @@ describe('RefreshSessionService ', () => {
           silentRenewTimeoutInSeconds: 10,
         },
       ];
+      // Act
       const result = await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(result).toEqual({
         isAuthenticated: false,
         errorMessage: '',
@@ -425,6 +407,7 @@ describe('RefreshSessionService ', () => {
     });
 
     it('should return tokens from the completed refresh result when auth-state getters are stale', async () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -438,18 +421,7 @@ describe('RefreshSessionService ', () => {
         },
       } as CallbackContext;
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(refreshResult));
+      arrangeRefreshTokenFlow(of(refreshResult));
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         true
       );
@@ -463,10 +435,12 @@ describe('RefreshSessionService ', () => {
         sub: '123',
       } as any);
 
+      // Act
       const result = await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(result).toEqual({
         idToken: 'fresh-id-token',
         accessToken: 'fresh-access-token',
@@ -476,45 +450,8 @@ describe('RefreshSessionService ', () => {
       });
     });
 
-    it('should fall back to auth-state getters when no refresh auth result is available', async () => {
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(of(null as any));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        true
-      );
-      vi.spyOn(authStateService, 'getIdToken').mockReturnValue(
-        'stored-id-token'
-      );
-      vi.spyOn(authStateService, 'getAccessToken').mockReturnValue(
-        'stored-access-token'
-      );
-
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
-
-      expect(result.idToken).toBe('stored-id-token');
-      expect(result.accessToken).toBe('stored-access-token');
-    });
-
     it('should wait for a running periodic silent renew instead of starting a manual refresh', async () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -524,14 +461,7 @@ describe('RefreshSessionService ', () => {
       const events$ = new ReplaySubject<any>(1);
       let actualResult: LoginResponse | undefined;
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
+      arrangeRunningSilentRenew(events$);
       const setSilentRenewRunningSpy = vi.spyOn(
         flowsDataService,
         'setSilentRenewRunning'
@@ -555,12 +485,14 @@ describe('RefreshSessionService ', () => {
         type: EventTypes.SilentRenewStarted,
       });
 
+      // Act
       refreshSessionService
         .forceRefreshSession(allConfigs[0], allConfigs)
         .subscribe((result) => {
           actualResult = result;
         });
 
+      // Assert
       await vi.advanceTimersByTimeAsync(0);
       expect(actualResult).toBeUndefined();
       expect(setSilentRenewRunningSpy).not.toHaveBeenCalled();
@@ -593,36 +525,27 @@ describe('RefreshSessionService ', () => {
         },
       ];
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
+      arrangeRefreshTokenFlow(
+        of({
+          authResult: {
+            id_token: 'refreshed-id-token',
+            access_token: 'refreshed-access-token',
+          },
+        } as CallbackContext)
+      );
       vi.spyOn(
         refreshSessionRefreshTokenService,
         'usesRefreshTokenLock'
       ).mockReturnValue(true);
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
       const registerForEventsSpy = vi.spyOn(
         publicEventsService,
         'registerForEvents'
       );
-      const refreshSessionWithRefreshTokensSpy = vi
-        .spyOn(
-          refreshSessionRefreshTokenService,
-          'refreshSessionWithRefreshTokens'
-        )
-        .mockReturnValue(
-          of({
-            authResult: {
-              id_token: 'refreshed-id-token',
-              access_token: 'refreshed-access-token',
-            },
-          } as CallbackContext)
-        );
+      const refreshSessionWithRefreshTokensSpy = vi.spyOn(
+        refreshSessionRefreshTokenService,
+        'refreshSessionWithRefreshTokens'
+      );
 
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         true
@@ -646,6 +569,7 @@ describe('RefreshSessionService ', () => {
     });
 
     it('should propagate a failure from the running periodic silent renew', async () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -656,19 +580,12 @@ describe('RefreshSessionService ', () => {
       const expectedError = new Error('periodic refresh failed');
       let actualError: Error | undefined;
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
-
+      arrangeRunningSilentRenew(events$);
       events$.next({
         type: EventTypes.SilentRenewStarted,
       });
 
+      // Act
       refreshSessionService
         .forceRefreshSession(allConfigs[0], allConfigs)
         .subscribe({
@@ -683,10 +600,12 @@ describe('RefreshSessionService ', () => {
       });
       await vi.advanceTimersByTimeAsync(0);
 
+      // Assert
       expect(actualError).toBe(expectedError);
     });
 
     it('should time out while waiting for a running periodic silent renew', async () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -696,19 +615,12 @@ describe('RefreshSessionService ', () => {
       const events$ = new ReplaySubject<any>(1);
       let actualError: Error | undefined;
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
-
+      arrangeRunningSilentRenew(events$);
       events$.next({
         type: EventTypes.SilentRenewStarted,
       });
 
+      // Act
       refreshSessionService
         .forceRefreshSession(allConfigs[0], allConfigs)
         .subscribe({
@@ -719,32 +631,15 @@ describe('RefreshSessionService ', () => {
 
       await vi.advanceTimersByTimeAsync(1000);
 
+      // Assert
       expect(actualError?.message).toBe(
         "Timed out waiting for the running refresh session for config 'configId1'"
       );
     });
 
     it('should start the refresh session, wait for completion and return idtoken and accesstoken if auth is true', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        true
-      );
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
+      // Arrange
+      arrangeIframeFlow(
         of({
           success: true,
           authResult: {
@@ -754,223 +649,149 @@ describe('RefreshSessionService ', () => {
           configId: 'configId1',
         })
       );
+      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
+        true
+      );
       const allConfigs = [
         {
           configId: 'configId1',
           silentRenewTimeoutInSeconds: 10,
         },
       ];
+      // Act
       const result = await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(result.idToken).toBe('some-id_token');
       expect(result.accessToken).toBe('some-access_token');
     });
 
-    it('should start the refresh session, wait for completion and return a LoginResponse if auth is false', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(of({ success: false, configId: 'configId1' }));
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
-
-      expect(result).toEqual({
+    it.each<{
+      description: string;
+      isAuthenticated: boolean;
+      completion: IFrameCompletion;
+      userData?: { sub: string };
+      expected: LoginResponse;
+    }>([
+      {
+        description: 'auth is false and the iframe failed',
         isAuthenticated: false,
-        errorMessage: '',
-        userData: null,
-        idToken: '',
-        accessToken: '',
-        configId: 'configId1',
-      });
-    });
-
-    it('should return the error message of the iframe completion if auth is false', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
-        of({
+        completion: { success: false, configId: 'configId1' },
+        expected: {
+          isAuthenticated: false,
+          errorMessage: '',
+          userData: null,
+          idToken: '',
+          accessToken: '',
+          configId: 'configId1',
+        },
+      },
+      {
+        description: 'auth is false with an error message',
+        isAuthenticated: false,
+        completion: {
           success: false,
           configId: 'configId1',
           errorMessage: 'login_required',
-        })
-      );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
         },
-      ];
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
-
-      expect(result).toEqual({
+        expected: {
+          isAuthenticated: false,
+          errorMessage: 'login_required',
+          userData: null,
+          idToken: '',
+          accessToken: '',
+          configId: 'configId1',
+        },
+      },
+      {
+        description: 'auth is false with an error description',
         isAuthenticated: false,
-        errorMessage: 'login_required',
-        userData: null,
-        idToken: '',
-        accessToken: '',
-        configId: 'configId1',
-      });
-    });
-
-    it('should return the error description of the iframe completion if auth is false', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
-        of({
+        completion: {
           success: false,
           configId: 'configId1',
           errorMessage: 'login_required',
           errorDescription: 'session_expired',
-        })
-      );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
         },
-      ];
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
-
-      expect(result).toEqual({
-        isAuthenticated: false,
-        errorMessage: 'login_required',
-        errorDescription: 'session_expired',
-        userData: null,
-        idToken: '',
-        accessToken: '',
-        configId: 'configId1',
-      });
-    });
-
-    it('should return an empty error message if the iframe completed successfully but auth is false', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        false
-      );
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
-        of({ success: true, authResult: null, configId: 'configId1' })
-      );
-      const allConfigs = [
-        {
+        expected: {
+          isAuthenticated: false,
+          errorMessage: 'login_required',
+          errorDescription: 'session_expired',
+          userData: null,
+          idToken: '',
+          accessToken: '',
           configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
         },
-      ];
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
-
-      expect(result).toEqual({
+      },
+      {
+        description: 'auth is false but the iframe succeeded',
         isAuthenticated: false,
-        errorMessage: '',
-        userData: null,
-        idToken: '',
-        accessToken: '',
-        configId: 'configId1',
-      });
-    });
+        completion: { success: true, authResult: null, configId: 'configId1' },
+        expected: {
+          isAuthenticated: false,
+          errorMessage: '',
+          userData: null,
+          idToken: '',
+          accessToken: '',
+          configId: 'configId1',
+        },
+      },
+      {
+        description: 'auth is true but the iframe failed',
+        isAuthenticated: true,
+        userData: { sub: 'user' },
+        completion: {
+          success: false,
+          configId: 'configId1',
+          errorMessage: 'login_required',
+        },
+        expected: {
+          idToken: '',
+          accessToken: '',
+          userData: { sub: 'user' },
+          isAuthenticated: true,
+          configId: 'configId1',
+        },
+      },
+    ])(
+      'should return the expected LoginResponse when $description',
+      async ({ isAuthenticated, completion, userData, expected }) => {
+        // Arrange
+        arrangeIframeFlow(of(completion));
+        vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
+          isAuthenticated
+        );
+
+        if (userData) {
+          vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue(
+            userData
+          );
+        }
+
+        const allConfigs = [
+          {
+            configId: 'configId1',
+            silentRenewTimeoutInSeconds: 10,
+          },
+        ];
+        // Act
+        const result = await firstValueFrom(
+          refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
+        );
+
+        // Assert
+        expect(result).toEqual(expected);
+      }
+    );
 
     it('should throw an error when timeouts exhaust the max retry count', async () => {
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
+      // Arrange
+      arrangeIframeFlow(
         of({ success: false, configId: 'configId1' } as const).pipe(
           delay(11000)
         )
       );
-
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         false
       );
@@ -987,6 +808,7 @@ describe('RefreshSessionService ', () => {
       const nextSpy = vi.fn();
       let actualError: unknown;
 
+      // Act
       refreshSessionService
         .forceRefreshSession(allConfigs[0], allConfigs)
         .subscribe({
@@ -996,6 +818,7 @@ describe('RefreshSessionService ', () => {
           },
         });
 
+      // Assert
       // 4 attempts timing out after 10s each, plus retry delays of 1s, 2s and 3s => 46s
       await vi.advanceTimersByTimeAsync(45_900);
       expect(actualError).toBeUndefined();
@@ -1010,6 +833,7 @@ describe('RefreshSessionService ', () => {
     });
 
     it('should pass an unknown error on to the subscriber', async () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -1018,19 +842,7 @@ describe('RefreshSessionService ', () => {
       ];
       const expectedErrorMessage = 'Test error message';
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(of({ success: false, configId: 'configId1' }));
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
+      arrangeIframeFlow(of({ success: false, configId: 'configId1' }));
       vi.spyOn(
         refreshSessionIframeService,
         'refreshSessionWithIframe'
@@ -1038,97 +850,29 @@ describe('RefreshSessionService ', () => {
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         false
       );
-
       const resetSilentRenewRunningSpy = vi
         .spyOn(flowsDataService, 'resetSilentRenewRunning')
         .mockReturnValue(undefined);
+      // Act
+      const result = firstValueFrom(
+        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
+      );
 
-      await expect(
-        firstValueFrom(
-          refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-        )
-      ).rejects.toThrow(`Error: ${expectedErrorMessage}`);
+      // Assert
+      await expect(result).rejects.toThrow(`Error: ${expectedErrorMessage}`);
       // reset once by the failed refresh itself, but no retry is attempted
       expect(resetSilentRenewRunningSpy).toHaveBeenCalledExactlyOnceWith(
         allConfigs[0]
       );
     });
 
-    it('should return empty tokens if auth is true but the iframe completion was not successful', async () => {
-      // Arrange
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
-        true
-      );
-      vi.spyOn(userService, 'getUserDataFromStore').mockReturnValue({
-        sub: 'user',
-      });
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
-        of({
-          success: false,
-          configId: 'configId1',
-          errorMessage: 'login_required',
-        })
-      );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-      // Act
-      const result = await firstValueFrom(
-        refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
-      );
-
-      // Assert
-      expect(result).toEqual({
-        idToken: '',
-        accessToken: '',
-        userData: { sub: 'user' },
-        isAuthenticated: true,
-        configId: 'configId1',
-      });
-    });
-
     it('should return empty tokens if auth is true and the successful iframe completion carries no tokens', async () => {
       // Arrange
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
+      arrangeIframeFlow(
+        of({ success: true, authResult: {}, configId: 'configId1' } as any)
+      );
       vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
         true
-      );
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(
-        of({ success: true, authResult: {}, configId: 'configId1' } as any)
       );
       const allConfigs = [
         {
@@ -1149,23 +893,7 @@ describe('RefreshSessionService ', () => {
 
     it('should time out the iframe refresh immediately and fail after the retries when no silent renew timeout is configured', async () => {
       // Arrange
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        refreshSessionIframeService,
-        'refreshSessionWithIframe'
-      ).mockReturnValue(of(true));
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(NEVER);
+      arrangeIframeFlow(NEVER);
       const resetSilentRenewRunningSpy = vi
         .spyOn(flowsDataService, 'resetSilentRenewRunning')
         .mockReturnValue(undefined);
@@ -1196,6 +924,7 @@ describe('RefreshSessionService ', () => {
 
     describe('NOT isCurrentFlowCodeFlowWithRefreshTokens', () => {
       it('should return null when not authenticated', async () => {
+        // Arrange
         const allConfigs = [
           {
             configId: 'configId1',
@@ -1203,31 +932,17 @@ describe('RefreshSessionService ', () => {
           },
         ];
 
-        vi.spyOn(
-          flowHelper,
-          'isCurrentFlowCodeFlowWithRefreshTokens'
-        ).mockReturnValue(false);
-        vi.spyOn(
-          authWellKnownService,
-          'queryAndStoreAuthWellKnownEndPoints'
-        ).mockReturnValue(of({}));
-        vi.spyOn(
-          refreshSessionIframeService,
-          'refreshSessionWithIframe'
-        ).mockReturnValue(of(true));
+        arrangeIframeFlow(of({ success: false, configId: 'configId1' }));
         vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
           false
         );
-        vi.spyOn(
-          silentRenewService,
-          'refreshSessionWithIFrameCompleted$',
-          'get'
-        ).mockReturnValue(of({ success: false, configId: 'configId1' }));
 
+        // Act
         const result = await firstValueFrom(
           refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
         );
 
+        // Assert
         expect(result).toEqual({
           isAuthenticated: false,
           errorMessage: '',
@@ -1239,6 +954,7 @@ describe('RefreshSessionService ', () => {
       });
 
       it('should return the value only once', async () => {
+        // Arrange
         const allConfigs = [
           {
             configId: 'configId1',
@@ -1246,23 +962,7 @@ describe('RefreshSessionService ', () => {
           },
         ];
 
-        vi.spyOn(
-          flowHelper,
-          'isCurrentFlowCodeFlowWithRefreshTokens'
-        ).mockReturnValue(false);
-        vi.spyOn(
-          authWellKnownService,
-          'queryAndStoreAuthWellKnownEndPoints'
-        ).mockReturnValue(of({}));
-        vi.spyOn(
-          refreshSessionIframeService,
-          'refreshSessionWithIframe'
-        ).mockReturnValue(of(true));
-        vi.spyOn(
-          silentRenewService,
-          'refreshSessionWithIFrameCompleted$',
-          'get'
-        ).mockReturnValue(
+        arrangeIframeFlow(
           of({
             success: true,
             authResult: {
@@ -1275,10 +975,12 @@ describe('RefreshSessionService ', () => {
         const spyInsideMap = vi
           .spyOn(authStateService, 'areAuthStorageTokensValid')
           .mockReturnValue(true);
+        // Act
         const result = await firstValueFrom(
           refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
         );
 
+        // Assert
         expect(result).toEqual({
           idToken: 'some-id_token',
           accessToken: 'some-access_token',
@@ -1298,14 +1000,7 @@ describe('RefreshSessionService ', () => {
       const events$ = new ReplaySubject<any>(1);
       let actualError: Error | undefined;
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
+      arrangeRunningSilentRenew(events$);
 
       // Act
       refreshSessionService.forceRefreshSession(config, [config]).subscribe({
@@ -1331,14 +1026,7 @@ describe('RefreshSessionService ', () => {
       const events$ = new ReplaySubject<any>(1);
       let actualError: Error | undefined;
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
+      arrangeRunningSilentRenew(events$);
 
       // Act
       refreshSessionService.forceRefreshSession(config, [config]).subscribe({
@@ -1354,70 +1042,52 @@ describe('RefreshSessionService ', () => {
       );
     });
 
-    it('should wrap a non-error silent renew failure value into an error', async () => {
-      // Arrange
-      const config = { configId: 'configId1', silentRenewTimeoutInSeconds: 10 };
-      const events$ = new ReplaySubject<any>(1);
-      let actualError: unknown;
-
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
-      events$.next({
-        type: EventTypes.SilentRenewFailed,
-        value: 'iframe renew failed',
-      });
-
-      // Act
-      refreshSessionService.forceRefreshSession(config, [config]).subscribe({
-        error: (error: unknown) => {
-          actualError = error;
+    it.each([
+      {
+        description: 'a non-error failure value',
+        event: {
+          type: EventTypes.SilentRenewFailed,
+          value: 'iframe renew failed',
         },
-      });
-      await vi.advanceTimersByTimeAsync(0);
+        expectedMessage: 'iframe renew failed',
+      },
+      {
+        description: 'a failure without a value',
+        event: { type: EventTypes.SilentRenewFailed },
+        expectedMessage: 'Silent renew failed',
+      },
+    ])(
+      'should fail with the error "$expectedMessage" for $description',
+      async ({ event, expectedMessage }) => {
+        // Arrange
+        const config = {
+          configId: 'configId1',
+          silentRenewTimeoutInSeconds: 10,
+        };
+        const events$ = new ReplaySubject<any>(1);
+        let actualError: unknown;
 
-      // Assert
-      expect(actualError).toBeInstanceOf(Error);
-      expect((actualError as Error).message).toBe('iframe renew failed');
-    });
+        arrangeRunningSilentRenew(events$);
+        events$.next(event);
 
-    it('should fail with a default message when the silent renew failure carries no value', async () => {
-      // Arrange
-      const config = { configId: 'configId1', silentRenewTimeoutInSeconds: 10 };
-      const events$ = new ReplaySubject<any>(1);
-      let actualError: unknown;
+        // Act
+        refreshSessionService.forceRefreshSession(config, [config]).subscribe({
+          error: (error: unknown) => {
+            actualError = error;
+          },
+        });
+        await vi.advanceTimersByTimeAsync(0);
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(true);
-      vi.spyOn(publicEventsService, 'registerForEvents').mockReturnValue(
-        events$
-      );
-      events$.next({ type: EventTypes.SilentRenewFailed });
-
-      // Act
-      refreshSessionService.forceRefreshSession(config, [config]).subscribe({
-        error: (error: unknown) => {
-          actualError = error;
-        },
-      });
-      await vi.advanceTimersByTimeAsync(0);
-
-      // Assert
-      expect(actualError).toBeInstanceOf(Error);
-      expect((actualError as Error).message).toBe('Silent renew failed');
-    });
+        // Assert
+        expect(actualError).toBeInstanceOf(Error);
+        expect((actualError as Error).message).toBe(expectedMessage);
+      }
+    );
   });
 
   describe('forceRefreshSession starting a refresh', () => {
     it('should not start a new iframe refresh if a silent renew is already running', async () => {
+      // Arrange
       const allConfigs = [
         {
           configId: 'configId1',
@@ -1448,16 +1118,19 @@ describe('RefreshSessionService ', () => {
         'refreshSessionWithIframe'
       );
 
+      // Act
       await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(setSilentRenewRunningSpy).not.toHaveBeenCalled();
       expect(queryAuthWellKnownSpy).not.toHaveBeenCalled();
       expect(refreshSessionWithIframeSpy).not.toHaveBeenCalled();
     });
 
     it('should set the running flag before async discovery so periodic renew cannot race', async () => {
+      // Arrange
       const callOrder: string[] = [];
       const setSilentRenewRunningSpy = vi
         .spyOn(flowsDataService, 'setSilentRenewRunning')
@@ -1490,10 +1163,12 @@ describe('RefreshSessionService ', () => {
         'refreshSessionWithRefreshTokens'
       ).mockReturnValue(of({} as CallbackContext));
 
+      // Act
       await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(setSilentRenewRunningSpy).toHaveBeenCalled();
       expect(queryAuthWellKnownSpy).toHaveBeenCalled();
       expect(callOrder).toEqual(['set-running', 'query-well-known']);
@@ -1501,6 +1176,7 @@ describe('RefreshSessionService ', () => {
     });
 
     it('should call refreshSessionWithRefreshTokens when current flow is codeflow with refresh tokens', async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'setSilentRenewRunning').mockReturnValue(
         undefined
       );
@@ -1512,30 +1188,23 @@ describe('RefreshSessionService ', () => {
       ];
 
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
+      arrangeRefreshTokenFlow(of({} as CallbackContext));
+      const refreshSessionWithRefreshTokensSpy = vi.spyOn(
+        refreshSessionRefreshTokenService,
+        'refreshSessionWithRefreshTokens'
+      );
 
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      const refreshSessionWithRefreshTokensSpy = vi
-        .spyOn(
-          refreshSessionRefreshTokenService,
-          'refreshSessionWithRefreshTokens'
-        )
-        .mockReturnValue(of({} as CallbackContext));
-
+      // Act
       await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(refreshSessionWithRefreshTokensSpy).toHaveBeenCalled();
     });
 
     it('should call refreshSessionWithIframe when current flow is NOT codeflow with refresh tokens', async () => {
+      // Arrange
       vi.spyOn(flowsDataService, 'setSilentRenewRunning').mockReturnValue(
         undefined
       );
@@ -1548,15 +1217,9 @@ describe('RefreshSessionService ', () => {
       ];
 
       vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(false);
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(false);
+      arrangeIframeFlow(
+        of({ success: true, configId: 'configId1' } as IFrameCompletion)
+      );
       const refreshSessionWithRefreshTokensSpy = vi
         .spyOn(
           refreshSessionRefreshTokenService,
@@ -1567,16 +1230,12 @@ describe('RefreshSessionService ', () => {
         .spyOn(refreshSessionIframeService, 'refreshSessionWithIframe')
         .mockReturnValue(of(false));
 
-      vi.spyOn(
-        silentRenewService,
-        'refreshSessionWithIFrameCompleted$',
-        'get'
-      ).mockReturnValue(of({ success: true, configId: 'configId1' } as any));
-
+      // Act
       await firstValueFrom(
         refreshSessionService.forceRefreshSession(allConfigs[0], allConfigs)
       );
 
+      // Assert
       expect(refreshSessionWithRefreshTokensSpy).not.toHaveBeenCalled();
       expect(refreshSessionWithIframeSpy).toHaveBeenCalled();
     });
@@ -1602,18 +1261,7 @@ describe('RefreshSessionService ', () => {
         .spyOn(publicEventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
-      vi.spyOn(
-        authWellKnownService,
-        'queryAndStoreAuthWellKnownEndPoints'
-      ).mockReturnValue(of({}));
-      vi.spyOn(
-        flowHelper,
-        'isCurrentFlowCodeFlowWithRefreshTokens'
-      ).mockReturnValue(true);
-      vi.spyOn(
-        refreshSessionRefreshTokenService,
-        'refreshSessionWithRefreshTokens'
-      ).mockReturnValue(throwError(() => expectedError));
+      arrangeRefreshTokenFlow(throwError(() => expectedError));
 
       // Act
       const result = firstValueFrom(
