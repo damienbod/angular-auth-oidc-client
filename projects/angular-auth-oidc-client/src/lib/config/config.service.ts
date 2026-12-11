@@ -113,9 +113,19 @@ export class ConfigurationService {
   }
 
   private createUniqueIds(passedConfigs: OpenIdConfiguration[]): void {
+    const configIds = new Set(passedConfigs.map(({ configId }) => configId));
+
     passedConfigs.forEach((config, index) => {
       if (!config.configId) {
-        config.configId = `${index}-${config.clientId}`;
+        const generatedId = `${index}-${config.clientId}`;
+        let configId = generatedId;
+
+        for (let suffix = 1; configIds.has(configId); suffix++) {
+          configId = `${generatedId}-${suffix}`;
+        }
+
+        config.configId = configId;
+        configIds.add(configId);
       }
     });
   }
