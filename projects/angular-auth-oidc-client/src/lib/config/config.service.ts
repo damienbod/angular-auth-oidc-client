@@ -14,7 +14,7 @@ import { ConfigValidationService } from './validation/config-validation.service'
 
 @Injectable({ providedIn: 'root' })
 export class ConfigurationService {
-  private configsInternal: Record<string, OpenIdConfiguration> = {};
+  private readonly configsInternal = new Map<string, OpenIdConfiguration>();
 
   private readonly loggerService = inject(LoggerService);
   private readonly publicEventsService = inject(PublicEventsService);
@@ -27,11 +27,11 @@ export class ConfigurationService {
   private readonly configValidationService = inject(ConfigValidationService);
 
   hasManyConfigs(): boolean {
-    return Object.keys(this.configsInternal).length > 1;
+    return this.configsInternal.size > 1;
   }
 
   getAllConfigurations(): OpenIdConfiguration[] {
-    return Object.values(this.configsInternal);
+    return Array.from(this.configsInternal.values());
   }
 
   getOpenIDConfiguration(
@@ -60,13 +60,13 @@ export class ConfigurationService {
   }
 
   hasAtLeastOneConfig(): boolean {
-    return Object.keys(this.configsInternal).length > 0;
+    return this.configsInternal.size > 0;
   }
 
   private saveConfig(readyConfig: OpenIdConfiguration): void {
     const { configId } = readyConfig;
 
-    this.configsInternal[configId as string] = readyConfig;
+    this.configsInternal.set(configId as string, readyConfig);
   }
 
   private loadConfigs(): Observable<OpenIdConfiguration[]> {
@@ -79,7 +79,7 @@ export class ConfigurationService {
 
   private getConfig(configId?: string): OpenIdConfiguration | null {
     if (Boolean(configId)) {
-      const config = this.configsInternal[configId!];
+      const config = this.configsInternal.get(configId!);
 
       if (!config && isDevMode()) {
         console.warn(
@@ -90,9 +90,7 @@ export class ConfigurationService {
       return config || null;
     }
 
-    const [, value] = Object.entries(this.configsInternal)[0] || [[null, null]];
-
-    return value || null;
+    return this.configsInternal.values().next().value ?? null;
   }
 
   private prepareAndSaveConfigs(
