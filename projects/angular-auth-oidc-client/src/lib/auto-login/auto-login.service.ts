@@ -10,7 +10,10 @@ export class AutoLoginService {
   private readonly storageService = inject(StoragePersistenceService);
   private readonly router = inject(Router);
 
-  checkSavedRedirectRouteAndNavigate(config: OpenIdConfiguration | null): void {
+  checkSavedRedirectRouteAndNavigate(
+    config: OpenIdConfiguration | null,
+    replaceUrl = false
+  ): void {
     if (!config) {
       return;
     }
@@ -18,7 +21,7 @@ export class AutoLoginService {
 
     if (savedRouteForRedirect != null) {
       this.deleteStoredRedirectRoute(config);
-      this.router.navigateByUrl(savedRouteForRedirect);
+      this.router.navigateByUrl(savedRouteForRedirect, { replaceUrl });
     }
   }
 
