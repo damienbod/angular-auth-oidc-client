@@ -87,7 +87,9 @@ describe('AutoLoginService ', () => {
         configId: 'configId1',
       });
       expect(routerSpy).toHaveBeenCalledTimes(1);
-      expect(routerSpy).toHaveBeenCalledWith('saved-route');
+      expect(routerSpy).toHaveBeenCalledWith('saved-route', {
+        replaceUrl: false,
+      });
       expect(readSpy).toHaveBeenCalledTimes(1);
       expect(readSpy).toHaveBeenCalledWith('redirect', {
         configId: 'configId1',

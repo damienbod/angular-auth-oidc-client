@@ -214,6 +214,8 @@ export class CheckAuthService {
     }
 
     const isCallback = this.callbackService.isCallback(currentUrl, config);
+    const replaceCallbackUrl =
+      isCallback && (!url || url === this.currentUrlService.getCurrentUrl());
 
     this.loggerService.logDebug(
       config,
@@ -259,7 +261,12 @@ export class CheckAuthService {
         return result;
       }),
       tap(({ isAuthenticated }) => {
-        if (isAuthenticated) {
+        if (isAuthenticated && replaceCallbackUrl) {
+          this.autoLoginService.checkSavedRedirectRouteAndNavigate(
+            config,
+            true
+          );
+        } else if (isAuthenticated) {
           this.autoLoginService.checkSavedRedirectRouteAndNavigate(config);
         }
       }),
