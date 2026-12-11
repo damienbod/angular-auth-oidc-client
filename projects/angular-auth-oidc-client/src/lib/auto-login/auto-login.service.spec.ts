@@ -67,6 +67,7 @@ describe('AutoLoginService ', () => {
     });
 
     it('should navigate to and delete the stored route when a route is saved', () => {
+      // Arrange
       const deleteSpy = vi
         .spyOn(storagePersistenceService, 'remove')
         .mockReturnValue(undefined);
@@ -77,10 +78,12 @@ describe('AutoLoginService ', () => {
         .spyOn(storagePersistenceService, 'read')
         .mockReturnValue('saved-route');
 
+      // Act
       autoLoginService.checkSavedRedirectRouteAndNavigate({
         configId: 'configId1',
       });
 
+      // Assert
       expect(deleteSpy).toHaveBeenCalledTimes(1);
 
       expect(deleteSpy).toHaveBeenCalledWith('redirect', {
