@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable, of, throwError, timer } from 'rxjs';
 import { catchError, mergeMap, retryWhen, switchMap } from 'rxjs/operators';
-import { DataService, formUrlEncodedHeaders } from '../../api/data.service';
+import { formUrlEncodedHeaders } from '../../api/data.service';
 import { OpenIdConfiguration } from '../../config/openid-configuration';
+import { DPoPService } from '../../dpop/dpop.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
 import { UrlService } from '../../utils/url/url.service';
@@ -13,7 +14,7 @@ import { isNetworkError } from './error-helper';
 export class RefreshTokenCallbackHandlerService {
   private readonly urlService = inject(UrlService);
   private readonly loggerService = inject(LoggerService);
-  private readonly dataService = inject(DataService);
+  private readonly dpopService = inject(DPoPService);
   private readonly storagePersistenceService = inject(
     StoragePersistenceService
   );
@@ -41,8 +42,8 @@ export class RefreshTokenCallbackHandlerService {
       customParamsRefresh
     );
 
-    return this.dataService
-      .post<AuthResult>(tokenEndpoint, data, config, headers)
+    return this.dpopService
+      .postToTokenEndpoint<AuthResult>(tokenEndpoint, data, config, headers)
       .pipe(
         switchMap((response) => {
           this.loggerService.logDebug(

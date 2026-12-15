@@ -250,7 +250,7 @@ describe('CheckSessionService', () => {
       expect(fake.replace).toHaveBeenCalledTimes(2);
     });
 
-    it('should not navigate the iframe again when it was refreshed recently', () => {
+    it('should not navigate the iframe again when it was refreshed recently, but keep checking the session with it', () => {
       // Arrange
       checkSessionService.start(config);
       fake.iframe.onload();
@@ -261,7 +261,7 @@ describe('CheckSessionService', () => {
 
       // Assert
       expect(fake.replace).toHaveBeenCalledTimes(1);
-      expect(fake.postMessage).toHaveBeenCalledTimes(1);
+      expect(fake.postMessage).toHaveBeenCalledTimes(2);
     });
 
     it('should do nothing when stopping the session check if no heartbeat is scheduled', () => {
