@@ -10,6 +10,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthStateService } from '../auth-state/auth-state.service';
 import { ConfigurationService } from '../config/config.service';
+import { DPoPService } from '../dpop/dpop.service';
 import { LoggerService } from '../logging/services/logger.service';
 import { flattenArray } from '../utils/collections/collections.helper';
 import { ClosestMatchingRouteService } from './closest-matching-route.service';
@@ -22,6 +23,7 @@ export class AuthInterceptor implements HttpInterceptor {
   private readonly closestMatchingRouteService = inject(
     ClosestMatchingRouteService
   );
+  private readonly dpopService = inject(DPoPService);
 
   intercept(
     req: HttpRequest<any>,
@@ -32,6 +34,7 @@ export class AuthInterceptor implements HttpInterceptor {
       authStateService: this.authStateService,
       closestMatchingRouteService: this.closestMatchingRouteService,
       loggerService: this.loggerService,
+      dpopService: this.dpopService,
     });
   }
 }
@@ -43,6 +46,7 @@ export function authInterceptor(): HttpInterceptorFn {
       authStateService: inject(AuthStateService),
       closestMatchingRouteService: inject(ClosestMatchingRouteService),
       loggerService: inject(LoggerService),
+      dpopService: inject(DPoPService),
     });
   };
 }
@@ -55,6 +59,7 @@ function interceptRequest(
     configurationService: ConfigurationService;
     loggerService: LoggerService;
     closestMatchingRouteService: ClosestMatchingRouteService;
+    dpopService: DPoPService;
   }
 ): Observable<HttpEvent<unknown>> {
   if (!deps.configurationService.hasAtLeastOneConfig()) {
@@ -104,6 +109,21 @@ function interceptRequest(
     );
 
     return next(req);
+  }
+
+  if (deps.dpopService.isAccessTokenBound(matchingConfig)) {
+    deps.loggerService.logDebug(
+      matchingConfig,
+      `'${req.url}' matches configured route '${matchingRoute}', adding DPoP-bound token`
+    );
+
+    return deps.dpopService.sendToResource(
+      matchingConfig,
+      req.method,
+      req.urlWithParams,
+      (headers) => next(req.clone({ setHeaders: headers })),
+      token
+    );
   }
 
   deps.loggerService.logDebug(

@@ -3,6 +3,8 @@ import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { mockProvider } from '../test/auto-mock';
+import { HttpErrorResponse } from '@angular/common/http';
+import { DPoPService } from './dpop/dpop.service';
 import { AuthStateService } from './auth-state/auth-state.service';
 import { CheckAuthService } from './auth-state/check-auth.service';
 import { CallbackService } from './callback/callback.service';
@@ -55,6 +57,7 @@ describe('OidcSecurityService', () => {
         mockProvider(RefreshSessionService),
         mockProvider(UrlService),
         mockProvider(AuthWellKnownService),
+        mockProvider(DPoPService),
       ],
     });
   });
@@ -383,6 +386,46 @@ describe('OidcSecurityService', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy).toHaveBeenCalledWith(config);
+    });
+  });
+
+  describe('getAuthorizationHeaders', () => {
+    it('should get the headers of the configuration from the DPoP service', async () => {
+      const config = { configId: 'configId1' };
+      const dpopService = TestBed.inject(DPoPService);
+
+      vi.spyOn(configurationService, 'getOpenIDConfiguration').mockReturnValue(
+        of(config)
+      );
+      const spy = vi
+        .spyOn(dpopService, 'getAuthorizationHeaders')
+        .mockReturnValue(of({ Authorization: 'DPoP token', DPoP: 'proof' }));
+      const headers = await firstValueFrom(
+        oidcSecurityService.getAuthorizationHeaders(
+          'POST',
+          'https://api.test/values',
+          'configId1'
+        )
+      );
+
+      expect(headers).toEqual({ Authorization: 'DPoP token', DPoP: 'proof' });
+      expect(spy).toHaveBeenCalledExactlyOnceWith(
+        config,
+        'POST',
+        'https://api.test/values'
+      );
+    });
+  });
+
+  describe('handleDPoPNonce', () => {
+    it('should let the DPoP service take the nonce', () => {
+      const response = new HttpErrorResponse({ status: 401 });
+      const spy = vi
+        .spyOn(TestBed.inject(DPoPService), 'handleResourceNonce')
+        .mockReturnValue(true);
+
+      expect(oidcSecurityService.handleDPoPNonce(response)).toBe(true);
+      expect(spy).toHaveBeenCalledExactlyOnceWith(response);
     });
   });
 

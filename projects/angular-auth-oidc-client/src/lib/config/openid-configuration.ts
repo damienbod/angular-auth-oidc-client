@@ -223,4 +223,14 @@ export interface OpenIdConfiguration {
    * Disable cleaning up the popup when receiving invalid messages
    */
   disableCleaningPopupOnInvalidMessage?: boolean;
+  /**
+   * Uses DPoP (RFC 9449) with the code flow: the tokens are bound to a key pair created by the browser,
+   * whose private key cannot be read, so a token taken out of the application cannot be used elsewhere.
+   * The token requests carry a DPoP proof, the authorization requests the key thumbprint (`dpop_jkt`), and a
+   * DPoP-bound access token is sent with the `DPoP` scheme and a proof, by the interceptor and to the userinfo endpoint.
+   * Needs the Web Crypto API (secure contexts only) and a Security Token Service that supports DPoP;
+   * without them, the tokens are bearer tokens as usual.
+   * Default value is false.
+   */
+  useDPoP?: boolean;
 }

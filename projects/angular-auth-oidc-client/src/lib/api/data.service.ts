@@ -1,4 +1,9 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpHeaders,
+  HttpParams,
+  HttpResponse,
+} from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { OpenIdConfiguration } from '../config/openid-configuration';
@@ -18,9 +23,10 @@ export class DataService {
   get<T>(
     url: string,
     config: OpenIdConfiguration,
-    token?: string
+    token?: string,
+    customHeaders?: HttpHeaders
   ): Observable<T> {
-    const headers = this.prepareHeaders(token);
+    const headers = this.prepareHeaders(token, customHeaders);
     const params = this.prepareParams(config);
 
     return this.httpClient.get<T>(url, { headers, params });
@@ -36,6 +42,22 @@ export class DataService {
     const params = this.prepareParams(config);
 
     return this.httpClient.post<T>(url, body, { headers, params });
+  }
+
+  postForResponse<T>(
+    url: string,
+    body: unknown,
+    config: OpenIdConfiguration,
+    customHeaders?: HttpHeaders
+  ): Observable<HttpResponse<T>> {
+    const headers = this.prepareHeaders(undefined, customHeaders);
+    const params = this.prepareParams(config);
+
+    return this.httpClient.post<T>(url, body, {
+      headers,
+      params,
+      observe: 'response',
+    });
   }
 
   // Custom headers are merged over the defaults and win on conflicts.

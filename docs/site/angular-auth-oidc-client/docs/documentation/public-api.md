@@ -395,6 +395,22 @@ this.oidcSecurityService.getAccessToken().subscribe(/*...*/);
 this.oidcSecurityService.getAccessToken('configId').subscribe(/*...*/);
 ```
 
+## getAuthorizationHeaders(method: string, url: string, configId?: string)
+
+Returns the headers that authorize a request with the access token, as an `Observable<{ [name: string]: string }>`: `Authorization: Bearer <token>`, or, for an access token bound to the DPoP key (see [DPoP](./dpop.md)), `Authorization: DPoP <token>` and the `DPoP` proof for the HTTP method and the URL of the request. For your own interceptor; the interceptor of the library does this itself.
+
+Emits an empty object if the user is not authenticated.
+
+```ts
+this.oidcSecurityService
+  .getAuthorizationHeaders(req.method, req.urlWithParams)
+  .subscribe((headers) => /* req.clone({ setHeaders: headers }) */);
+```
+
+## handleDPoPNonce(response: HttpResponseBase)
+
+Takes the `DPoP-Nonce` header of a response of a resource server, for the next DPoP proofs to that server. Returns `true` when the response is a `use_dpop_nonce` error: send the request again, with new headers from `getAuthorizationHeaders`. For your own interceptor; the interceptor of the library does this itself. See [DPoP](./dpop.md).
+
 ## getIdToken(configId?: string):
 
 Returns the id token for your login scenario as an `Observable<string>`.

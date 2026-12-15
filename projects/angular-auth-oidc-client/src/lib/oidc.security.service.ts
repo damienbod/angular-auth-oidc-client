@@ -1,6 +1,7 @@
+import { HttpResponseBase } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { concatMap, map } from 'rxjs/operators';
+import { concatMap, map, switchMap } from 'rxjs/operators';
 import { AuthOptions, LogoutAuthOptions } from './auth-options';
 import { AuthenticatedResult } from './auth-state/auth-result';
 import { AuthStateService } from './auth-state/auth-state.service';
@@ -11,6 +12,7 @@ import { AuthWellKnownEndpoints } from './config/auth-well-known/auth-well-known
 import { AuthWellKnownService } from './config/auth-well-known/auth-well-known.service';
 import { ConfigurationService } from './config/config.service';
 import { OpenIdConfiguration } from './config/openid-configuration';
+import { DPoPService } from './dpop/dpop.service';
 import { AuthResult } from './flows/callback-context';
 import { FlowsDataService } from './flows/flows-data.service';
 import { CheckSessionService } from './iframe/check-session.service';
@@ -39,6 +41,7 @@ export class OidcSecurityService {
   private readonly refreshSessionService = inject(RefreshSessionService);
   private readonly urlService = inject(UrlService);
   private readonly authWellKnownService = inject(AuthWellKnownService);
+  private readonly dpopService = inject(DPoPService);
 
   /**
    * Provides information about the user after they have logged in.
@@ -218,6 +221,44 @@ export class OidcSecurityService {
     return this.configurationService
       .getOpenIDConfiguration(configId)
       .pipe(map((config) => this.authStateService.getAccessToken(config)));
+  }
+
+  /**
+   * Returns the headers that authorize a request with the access token: `Authorization: Bearer <token>`, or, for an
+   * access token bound to the DPoP key (see `useDPoP`), `Authorization: DPoP <token>` and the `DPoP` proof for the
+   * HTTP method and the URL of the request. For your own interceptor: the interceptor of the library does this itself.
+   *
+   * @param method The HTTP method of the request.
+   * @param url The URL of the request.
+   * @param configId The configId to identify the config. If not passed, the first one is being used
+   *
+   * @returns The headers to add to the request, none without an access token.
+   */
+  getAuthorizationHeaders(
+    method: string,
+    url: string,
+    configId?: string
+  ): Observable<{ [name: string]: string }> {
+    return this.configurationService
+      .getOpenIDConfiguration(configId)
+      .pipe(
+        switchMap((config) =>
+          this.dpopService.getAuthorizationHeaders(config, method, url)
+        )
+      );
+  }
+
+  /**
+   * Takes the `DPoP-Nonce` of a response of a resource server, for the next DPoP proofs to that server.
+   * For your own interceptor: the interceptor of the library does this itself.
+   *
+   * @param response A response, or an error response, of a request sent with DPoP.
+   *
+   * @returns `true` when the response is a `use_dpop_nonce` error: send the request again, with new headers from
+   * `getAuthorizationHeaders`.
+   */
+  handleDPoPNonce(response: HttpResponseBase): boolean {
+    return this.dpopService.handleResourceNonce(response);
   }
 
   /**

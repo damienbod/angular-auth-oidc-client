@@ -5,6 +5,7 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { mockProvider } from '../../../test/auto-mock';
 import { createRetriableStream } from '../../../test/create-retriable-stream.helper';
 import { DataService } from '../../api/data.service';
+import { DPoPService } from '../../dpop/dpop.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
 import { UrlService } from '../../utils/url/url.service';
@@ -208,6 +209,36 @@ describe('CodeFlowCallbackHandlerService', () => {
         { configId: 'configId1' },
         expect.any(HttpHeaders)
       );
+    });
+
+    it('should post the code through the DPoP service, which adds a proof when the config uses DPoP', async () => {
+      const postSpy = vi
+        .spyOn(TestBed.inject(DPoPService), 'postToTokenEndpoint')
+        .mockReturnValue(of({ token_type: 'DPoP' }));
+      const config = { configId: 'configId1', useDPoP: true };
+
+      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
+        (...args: any[]) =>
+          args[0] === 'authWellKnownEndPoints'
+            ? { tokenEndpoint: 'tokenEndpoint' }
+            : undefined
+      );
+      vi.spyOn(
+        tokenValidationService,
+        'validateStateFromHashCallback'
+      ).mockReturnValue(true);
+
+      const context = await firstValueFrom(
+        service.codeFlowCodeRequest({} as CallbackContext, config)
+      );
+
+      expect(postSpy).toHaveBeenCalledExactlyOnceWith(
+        'tokenEndpoint',
+        undefined,
+        config,
+        expect.any(HttpHeaders)
+      );
+      expect(context.authResult?.token_type).toBe('DPoP');
     });
 
     it('should call url service with custom token params', async () => {
