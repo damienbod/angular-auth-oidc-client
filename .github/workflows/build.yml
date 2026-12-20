@@ -19,9 +19,6 @@ jobs:
   build_job:
     runs-on: ubuntu-latest
     name: Built, Lint and Test Library
-    permissions:
-      # Needed to push the coverage badge to the 'badges' branch on main.
-      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -48,25 +45,6 @@ jobs:
 
       - name: Coverage summary
         run: node ./tools/coverage-badge.js
-
-      - name: Publish coverage badge
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          git fetch --no-tags origin refs/heads/badges
-          git worktree add --detach "$RUNNER_TEMP/badges" FETCH_HEAD
-          node ./tools/coverage-badge.js "$RUNNER_TEMP/badges/coverage.json"
-          cd "$RUNNER_TEMP/badges"
-          git add coverage.json
-          if git diff --cached --quiet; then
-            echo "Coverage badge unchanged"
-            exit 0
-          fi
-          # The badge worktree shares the main checkout's npm-based Git hooks.
-          git -c core.hooksPath=/dev/null \
-              -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "coverage badge for ${GITHUB_SHA::8}"
-          git push -q origin HEAD:refs/heads/badges
 
       - name: Building Frontend
         run: npm run build-lib-prod
