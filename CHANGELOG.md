@@ -1,5 +1,8 @@
 ## Angular Lib for OpenID Connect/OAuth2 Changelog
 
+### 2026-12-20 22.0.4
+- Updated packages
+
 ### 2026-11-16 22.0.3
 - Updated packages
 
