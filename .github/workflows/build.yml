@@ -61,7 +61,9 @@ jobs:
             echo "Coverage badge unchanged"
             exit 0
           fi
-          git -c user.name="github-actions[bot]" \
+          # The badge worktree shares the main checkout's npm-based Git hooks.
+          git -c core.hooksPath=/dev/null \
+              -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -q -m "coverage badge for ${GITHUB_SHA::8}"
           git push -q origin HEAD:refs/heads/badges
