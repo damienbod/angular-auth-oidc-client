@@ -6,21 +6,27 @@
     "angular-auth-oidc-client": {
       "projectType": "library",
       "root": "projects/angular-auth-oidc-client",
-      "sourceRoot": "projects/angular-auth-oidc-client/src",
+      "sourceRoot": "projects/angular-auth-oidc-client",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
             "tsConfig": "projects/angular-auth-oidc-client/tsconfig.lib.json",
-            "project": "projects/angular-auth-oidc-client/ng-package.json"
+            "outputPath": "dist/angular-auth-oidc-client",
+            "allowedNonPeerDependencies": [
+              "rfc4648",
+              "@angular-devkit/core",
+              "@schematics/angular",
+              "@angular-devkit/schematics"
+            ]
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/angular-auth-oidc-client/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/angular-auth-oidc-client/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           }
         },

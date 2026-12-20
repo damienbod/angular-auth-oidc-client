@@ -11,6 +11,9 @@
     "tslib": "^2.3.0",
     "rfc4648": "^1.5.0"
   },
+  "exports": {
+    ".": "./src/public-api.ts"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/damienbod/angular-auth-oidc-client.git"
@@ -36,7 +39,7 @@
     "authorization"
   ],
   "license": "MIT",
-  "version": "22.0.3",
+  "version": "22.0.4",
   "description": "Angular Lib for OpenID Connect & OAuth2",
   "schematics": "./schematics/collection.json",
   "ng-add": {
