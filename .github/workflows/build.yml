@@ -125,6 +125,9 @@ jobs:
       - name: Building Library
         run: npm run build-lib
 
+      - name: Running Sample Unit Tests
+        run: npx ng test ${{ matrix.sample }} --watch=false
+
       - name: Running E2E Tests
         run: npm run e2e
 
