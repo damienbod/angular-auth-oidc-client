@@ -531,7 +531,7 @@ Default = _false_
 - Type: `boolean`
 - Required: `false`
 
-If this is active, the history is not cleaned up during an authorize callback. This can be used when the application needs to preserve the history. <br/>
+If this is active, the library does not strip the query string or fragment from the authorize callback URL. If auto-login subsequently navigates to a saved route, it still replaces the callback entry so the browser's Back button does not return to the callback. <br/>
 Default = _false_
 
 ### `maxIdTokenIatOffsetAllowedInSeconds`
