@@ -1,7 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { EMPTY, firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { mockProvider } from '../../test/auto-mock';
 import { createRetriableStream } from '../../test/create-retriable-stream.helper';
 import { DataService } from '../api/data.service';
@@ -811,10 +818,62 @@ describe('LogoffRevocationService', () => {
   });
 
   describe('logoffAndRevokeTokens', () => {
+    const config = { configId: 'configId1' };
+    const revocationUrl = 'https://sts.example.com/revoke';
+    const endSessionUrl = 'https://sts.example.com/logout';
+    const refreshTokenBody = 'refresh-token-body';
+    const accessTokenBody = 'access-token-body';
+
+    function arrangeStorage(
+      wellKnownEndpoints: { revocationEndpoint?: string } | null,
+      refreshToken = ''
+    ): void {
+      vi.spyOn(storagePersistenceService, 'read').mockImplementation((key) =>
+        key === 'authWellKnownEndPoints' ? wellKnownEndpoints : undefined
+      );
+      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
+        refreshToken
+      );
+      vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
+        'access-token'
+      );
+      vi.spyOn(
+        urlService,
+        'createRevocationEndpointBodyRefreshToken'
+      ).mockImplementation((token) =>
+        token === refreshToken ? refreshTokenBody : null
+      );
+      vi.spyOn(
+        urlService,
+        'createRevocationEndpointBodyAccessToken'
+      ).mockImplementation((token) =>
+        token === 'access-token' ? accessTokenBody : null
+      );
+      vi.spyOn(urlService, 'getEndSessionUrl').mockReturnValue(endSessionUrl);
+    }
+
+    function spyOnPost(
+      failingBody?: string
+    ): MockInstance<DataService['post']> {
+      return vi
+        .spyOn(dataService, 'post')
+        .mockImplementation((_url, body) =>
+          body === failingBody
+            ? throwError(() => new Error('Error'))
+            : of({ any: 'thing' })
+        );
+    }
+
+    function getPostedRequests(
+      postSpy: MockInstance<DataService['post']>
+    ): unknown[] {
+      return postSpy.mock.calls.map(([url, body]) => ({ url, body }));
+    }
+
     it('should error with a missing configuration message and revoke nothing when config is null', async () => {
       // Arrange
-      const revokeAccessTokenSpy = vi.spyOn(service, 'revokeAccessToken');
-      const revokeRefreshTokenSpy = vi.spyOn(service, 'revokeRefreshToken');
+      const postSpy = spyOnPost();
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
       // Act
       const result$ = service.logoffAndRevokeTokens(null, []);
 
@@ -822,32 +881,21 @@ describe('LogoffRevocationService', () => {
       await expect(firstValueFrom(result$)).rejects.toThrow(
         'Please provide a configuration before setting up the module'
       );
-      expect(revokeAccessTokenSpy).not.toHaveBeenCalled();
-      expect(revokeRefreshTokenSpy).not.toHaveBeenCalled();
+      expect(postSpy).not.toHaveBeenCalled();
+      expect(redirectSpy).not.toHaveBeenCalled();
     });
 
     it('should only log off without revoking when the well-known endpoints have no revocation endpoint', async () => {
       // Arrange
-      const config = { configId: 'configId1' };
-      const logoutAuthOptions = { customParams: { some: 'param' } };
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { issuer: 'issuer' };
-          }
-
-          return undefined;
-        }
-      );
+      arrangeStorage({}, 'refresh-token');
+      const customParams = { some: 'param' };
+      const postSpy = spyOnPost();
       const loggerSpy = vi.spyOn(loggerService, 'logDebug');
-      const revokeAccessTokenSpy = vi.spyOn(service, 'revokeAccessToken');
-      const revokeRefreshTokenSpy = vi.spyOn(service, 'revokeRefreshToken');
-      const logoffSpy = vi.spyOn(service, 'logoff').mockReturnValue(of(null));
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
 
       // Act
       await firstValueFrom(
-        service.logoffAndRevokeTokens(config, [config], logoutAuthOptions)
+        service.logoffAndRevokeTokens(config, [config], { customParams })
       );
 
       // Assert
@@ -855,157 +903,115 @@ describe('LogoffRevocationService', () => {
         config,
         'revocation endpoint not supported'
       );
-      expect(logoffSpy).toHaveBeenCalledWith(
+      expect(urlService.getEndSessionUrl).toHaveBeenCalledWith(
         config,
-        [config],
-        logoutAuthOptions
+        customParams
       );
-      expect(revokeAccessTokenSpy).not.toHaveBeenCalled();
-      expect(revokeRefreshTokenSpy).not.toHaveBeenCalled();
+      expect(redirectSpy).toHaveBeenCalledExactlyOnceWith(endSessionUrl);
+      expect(postSpy).not.toHaveBeenCalled();
     });
 
     it('should only log off without revoking when no well-known endpoints are stored', async () => {
       // Arrange
-      const config = { configId: 'configId1' };
-
-      vi.spyOn(storagePersistenceService, 'read').mockReturnValue(null);
-      const revokeAccessTokenSpy = vi.spyOn(service, 'revokeAccessToken');
-      const logoffSpy = vi.spyOn(service, 'logoff').mockReturnValue(of(null));
+      arrangeStorage(null, 'refresh-token');
+      const postSpy = spyOnPost();
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
 
       // Act
       await firstValueFrom(service.logoffAndRevokeTokens(config, [config]));
 
       // Assert
-      expect(logoffSpy).toHaveBeenCalledWith(config, [config], undefined);
-      expect(revokeAccessTokenSpy).not.toHaveBeenCalled();
+      expect(redirectSpy).toHaveBeenCalledExactlyOnceWith(endSessionUrl);
+      expect(postSpy).not.toHaveBeenCalled();
     });
 
-    it('should call revokeRefreshToken and revokeAccessToken when storage holds a refreshtoken', async () => {
+    it('should revoke the refresh token and then the access token when storage holds a refresh token', async () => {
       // Arrange
-      const paramToken = 'damien';
-      const config = { configId: 'configId1' };
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { revocationEndpoint: 'revocationEndpoint' };
-          }
-
-          return undefined;
-        }
-      );
-      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
-        paramToken
-      );
-      const revokeRefreshTokenSpy = vi
-        .spyOn(service, 'revokeRefreshToken')
-        .mockReturnValue(of({ any: 'thing' }));
-      const revokeAccessTokenSpy = vi
-        .spyOn(service, 'revokeAccessToken')
-        .mockReturnValue(of({ any: 'thing' }));
+      arrangeStorage({ revocationEndpoint: revocationUrl }, 'refresh-token');
+      const postSpy = spyOnPost();
 
       // Act
       await firstValueFrom(service.logoffAndRevokeTokens(config, [config]));
 
       // Assert
-      expect(revokeRefreshTokenSpy).toHaveBeenCalled();
-      expect(revokeAccessTokenSpy).toHaveBeenCalled();
+      expect(getPostedRequests(postSpy)).toEqual([
+        { url: revocationUrl, body: refreshTokenBody },
+        { url: revocationUrl, body: accessTokenBody },
+      ]);
     });
 
-    it('should log error when revoking the access token fails after the refresh token was revoked', async () => {
+    it('should log an error and not log off when revoking the refresh token fails', async () => {
       // Arrange
-      const paramToken = 'damien';
-      const config = { configId: 'configId1' };
+      arrangeStorage({ revocationEndpoint: revocationUrl }, 'refresh-token');
+      const postSpy = spyOnPost(refreshTokenBody);
+      const loggerSpy = vi.spyOn(loggerService, 'logError');
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
+      // Act
+      const result$ = service.logoffAndRevokeTokens(config, [config]);
 
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { revocationEndpoint: 'revocationEndpoint' };
-          }
-
-          return undefined;
-        }
+      // Assert
+      await expect(firstValueFrom(result$)).rejects.toThrow(
+        'revoke token failed'
       );
-      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
-        paramToken
+      expect(getPostedRequests(postSpy)).toEqual([
+        { url: revocationUrl, body: refreshTokenBody },
+      ]);
+      expect(loggerSpy).toHaveBeenCalledWith(
+        config,
+        'revoke token failed',
+        new Error('Revocation request failed')
       );
-      vi.spyOn(service, 'revokeRefreshToken').mockReturnValue(
-        of({ any: 'thing' })
-      );
-      const loggerSpy = vi
-        .spyOn(loggerService, 'logError')
-        .mockReturnValue(undefined);
-
-      vi.spyOn(service, 'revokeAccessToken').mockReturnValue(
-        throwError(() => new Error('Error'))
-      );
-
-      // Act & Assert
-      await expect(
-        firstValueFrom(service.logoffAndRevokeTokens(config, [config]))
-      ).rejects.toThrow('revoke token failed');
-      expect(loggerSpy).toHaveBeenCalled();
+      expect(redirectSpy).not.toHaveBeenCalled();
     });
 
-    it('should call logoff in case of success', async () => {
+    it('should log an error and not log off when revoking the access token fails after the refresh token was revoked', async () => {
       // Arrange
-      const paramToken = 'damien';
+      arrangeStorage({ revocationEndpoint: revocationUrl }, 'refresh-token');
+      const postSpy = spyOnPost(accessTokenBody);
+      const loggerSpy = vi.spyOn(loggerService, 'logError');
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
+      // Act
+      const result$ = service.logoffAndRevokeTokens(config, [config]);
 
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { revocationEndpoint: 'revocationEndpoint' };
-          }
+      // Assert
+      await expect(firstValueFrom(result$)).rejects.toThrow(
+        'revoke token failed'
+      );
+      expect(getPostedRequests(postSpy)).toEqual([
+        { url: revocationUrl, body: refreshTokenBody },
+        { url: revocationUrl, body: accessTokenBody },
+      ]);
+      expect(loggerSpy).toHaveBeenCalledWith(
+        config,
+        'revoke token failed',
+        new Error('Revocation request failed')
+      );
+      expect(redirectSpy).not.toHaveBeenCalled();
+    });
 
-          return undefined;
-        }
-      );
-      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
-        paramToken
-      );
-      const revokeRefreshTokenSpy = vi
-        .spyOn(service, 'revokeRefreshToken')
-        .mockReturnValue(of({ any: 'thing' }));
-      const revokeAccessTokenSpy = vi
-        .spyOn(service, 'revokeAccessToken')
-        .mockReturnValue(of({ any: 'thing' }));
-      const logoffSpy = vi.spyOn(service, 'logoff').mockReturnValue(of(null));
-      const config = { configId: 'configId1' };
+    it('should log off after the tokens were revoked', async () => {
+      // Arrange
+      arrangeStorage({ revocationEndpoint: revocationUrl }, 'refresh-token');
+      const postSpy = spyOnPost();
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
+      const resetSpy = vi.spyOn(resetAuthDataService, 'resetAuthorizationData');
 
       // Act
       await firstValueFrom(service.logoffAndRevokeTokens(config, [config]));
 
       // Assert
-      expect(revokeRefreshTokenSpy).toHaveBeenCalledTimes(1);
-      expect(revokeAccessTokenSpy).toHaveBeenCalledTimes(1);
-      expect(logoffSpy).toHaveBeenCalled();
+      expect(postSpy).toHaveBeenCalledTimes(2);
+      expect(redirectSpy).toHaveBeenCalledExactlyOnceWith(endSessionUrl);
+      expect(redirectSpy).toHaveBeenCalledAfter(postSpy);
+      expect(resetSpy).toHaveBeenCalledExactlyOnceWith(config, [config]);
     });
 
-    it('should call logoff with urlhandler in case of success', async () => {
+    it('should pass the end session url to the urlHandler instead of redirecting after the tokens were revoked', async () => {
       // Arrange
-      const paramToken = 'damien';
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { revocationEndpoint: 'revocationEndpoint' };
-          }
-
-          return undefined;
-        }
-      );
-      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
-        paramToken
-      );
-      const revokeRefreshTokenSpy = vi
-        .spyOn(service, 'revokeRefreshToken')
-        .mockReturnValue(of({ any: 'thing' }));
-      const revokeAccessTokenSpy = vi
-        .spyOn(service, 'revokeAccessToken')
-        .mockReturnValue(of({ any: 'thing' }));
-      const logoffSpy = vi.spyOn(service, 'logoff').mockReturnValue(of(null));
-      const urlHandler = (_url: string): void => undefined;
-      const config = { configId: 'configId1' };
+      arrangeStorage({ revocationEndpoint: revocationUrl }, 'refresh-token');
+      const postSpy = spyOnPost();
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
+      const urlHandler = vi.fn();
 
       // Act
       await firstValueFrom(
@@ -1013,74 +1019,46 @@ describe('LogoffRevocationService', () => {
       );
 
       // Assert
-      expect(revokeRefreshTokenSpy).toHaveBeenCalledTimes(1);
-      expect(revokeAccessTokenSpy).toHaveBeenCalledTimes(1);
-      expect(logoffSpy).toHaveBeenCalledTimes(1);
-      // Assert
-      expect(logoffSpy).toHaveBeenCalledWith(config, [config], { urlHandler });
+      expect(postSpy).toHaveBeenCalledTimes(2);
+      expect(urlHandler).toHaveBeenCalledExactlyOnceWith(endSessionUrl);
+      expect(redirectSpy).not.toHaveBeenCalled();
     });
 
-    it('should call revokeAccessToken when storage does not hold a refreshtoken', async () => {
+    it('should revoke only the access token and log off when storage does not hold a refresh token', async () => {
       // Arrange
-      const config = { configId: 'configId1' };
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { revocationEndpoint: 'revocationEndpoint' };
-          }
-
-          return undefined;
-        }
-      );
-
-      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
-        ''
-      );
-      const revokeRefreshTokenSpy = vi
-        .spyOn(service, 'revokeRefreshToken')
-        .mockReturnValue(EMPTY);
-      const revokeAccessTokenSpy = vi
-        .spyOn(service, 'revokeAccessToken')
-        .mockReturnValue(of({ any: 'thing' }));
+      arrangeStorage({ revocationEndpoint: revocationUrl });
+      const postSpy = spyOnPost();
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
 
       // Act
       await firstValueFrom(service.logoffAndRevokeTokens(config, [config]));
 
       // Assert
-      expect(revokeRefreshTokenSpy).not.toHaveBeenCalled();
-      expect(revokeAccessTokenSpy).toHaveBeenCalled();
+      expect(getPostedRequests(postSpy)).toEqual([
+        { url: revocationUrl, body: accessTokenBody },
+      ]);
+      expect(redirectSpy).toHaveBeenCalledExactlyOnceWith(endSessionUrl);
     });
 
-    it('should log error when revoking the access token fails and storage holds no refresh token', async () => {
+    it('should log an error and not log off when revoking the access token fails and storage holds no refresh token', async () => {
       // Arrange
-      const config = { configId: 'configId1' };
+      arrangeStorage({ revocationEndpoint: revocationUrl });
+      spyOnPost(accessTokenBody);
+      const loggerSpy = vi.spyOn(loggerService, 'logError');
+      const redirectSpy = vi.spyOn(redirectService, 'redirectTo');
+      // Act
+      const result$ = service.logoffAndRevokeTokens(config, [config]);
 
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return { revocationEndpoint: 'revocationEndpoint' };
-          }
-
-          return undefined;
-        }
+      // Assert
+      await expect(firstValueFrom(result$)).rejects.toThrow(
+        'revoke accessToken failed'
       );
-      vi.spyOn(storagePersistenceService, 'getRefreshToken').mockReturnValue(
-        ''
+      expect(loggerSpy).toHaveBeenCalledWith(
+        config,
+        'revoke accessToken failed',
+        new Error('Revocation request failed')
       );
-      const loggerSpy = vi
-        .spyOn(loggerService, 'logError')
-        .mockReturnValue(undefined);
-
-      vi.spyOn(service, 'revokeAccessToken').mockReturnValue(
-        throwError(() => new Error('Error'))
-      );
-
-      // Act & Assert
-      await expect(
-        firstValueFrom(service.logoffAndRevokeTokens(config, [config]))
-      ).rejects.toThrow('revoke accessToken failed');
-      expect(loggerSpy).toHaveBeenCalled();
+      expect(redirectSpy).not.toHaveBeenCalled();
     });
   });
 

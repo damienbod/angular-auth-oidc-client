@@ -71,28 +71,24 @@ describe('AuthWellKnownService', () => {
     });
 
     it('should store the result of getAuthWellKnownEndPoints if an http call is made', async () => {
+      // Arrange
+      const config = { configId: 'configId1' };
       const dataServiceSpy = vi
         .spyOn(dataService, 'getWellKnownEndPointsForConfig')
         .mockReturnValue(of({ issuer: 'anything' }));
-
-      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
-        (...args: any[]) => {
-          if (args[0] === 'authWellKnownEndPoints') {
-            return null;
-          }
-
-          return undefined;
-        }
-      );
-      const storeSpy = vi
-        .spyOn(service, 'storeWellKnownEndpoints')
-        .mockReturnValue(undefined);
+      const writeSpy = vi.spyOn(storagePersistenceService, 'write');
+      // Act
       const result = await firstValueFrom(
-        service.queryAndStoreAuthWellKnownEndPoints({ configId: 'configId1' })
+        service.queryAndStoreAuthWellKnownEndPoints(config)
       );
 
-      expect(dataServiceSpy).toHaveBeenCalled();
-      expect(storeSpy).toHaveBeenCalled();
+      // Assert
+      expect(dataServiceSpy).toHaveBeenCalledExactlyOnceWith(config);
+      expect(writeSpy).toHaveBeenCalledExactlyOnceWith(
+        'authWellKnownEndPoints',
+        { issuer: 'anything' },
+        config
+      );
       expect(result).toEqual({ issuer: 'anything' });
     });
 

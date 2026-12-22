@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CurrentUrlService } from './current-url.service';
@@ -35,14 +35,6 @@ describe('CurrentUrlService with existing Url', () => {
   });
 
   describe('getStateParamFromCurrentUrl', () => {
-    it('should return null if there is no current URL', () => {
-      vi.spyOn(service, 'getCurrentUrl').mockReturnValue(null);
-
-      const stateParam = service.getStateParamFromCurrentUrl('');
-
-      expect(stateParam).toBe(null);
-    });
-
     it('should return the state param for the URL', () => {
       const stateParam = service.getStateParamFromCurrentUrl();
 
@@ -116,6 +108,16 @@ describe('CurrentUrlService without defaultView', () => {
       const currentUrl = service.getCurrentUrl();
 
       expect(currentUrl).toBeNull();
+    });
+  });
+
+  describe('getStateParamFromCurrentUrl', () => {
+    it('should return null if there is no current URL', () => {
+      // Act
+      const stateParam = service.getStateParamFromCurrentUrl('');
+
+      // Assert
+      expect(stateParam).toBeNull();
     });
   });
 });
