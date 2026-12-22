@@ -28,7 +28,7 @@ type IdTokenCheck =
   | 'validateIdTokenExpNotExpired'
   | 'validateIdTokenAtHash';
 
-describe('State Validation Service', () => {
+describe('StateValidationService', () => {
   let stateValidationService: StateValidationService;
   let tokenValidationService: TokenValidationService;
   let tokenHelperService: TokenHelperService;

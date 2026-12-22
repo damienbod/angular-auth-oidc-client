@@ -18,7 +18,7 @@ import { LoggerService } from '../logging/services/logger.service';
 import { AuthInterceptor, authInterceptor } from './auth.interceptor';
 import { ClosestMatchingRouteService } from './closest-matching-route.service';
 
-describe(`AuthHttpInterceptor`, () => {
+describe('AuthHttpInterceptor', () => {
   let httpTestingController: HttpTestingController;
   let configurationService: ConfigurationService;
   let httpClient: HttpClient;
@@ -142,7 +142,7 @@ describe(`AuthHttpInterceptor`, () => {
 
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
-      expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
+      expect(httpRequest.request.headers.has('Authorization')).toBe(false);
 
       httpRequest.flush('something');
 
@@ -174,7 +174,7 @@ describe(`AuthHttpInterceptor`, () => {
 
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
-      expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
+      expect(httpRequest.request.headers.has('Authorization')).toBe(false);
 
       httpRequest.flush('something');
 
@@ -204,7 +204,7 @@ describe(`AuthHttpInterceptor`, () => {
 
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
-      expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
+      expect(httpRequest.request.headers.has('Authorization')).toBe(false);
 
       httpRequest.flush('something');
 
@@ -226,7 +226,7 @@ describe(`AuthHttpInterceptor`, () => {
 
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
-      expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
+      expect(httpRequest.request.headers.has('Authorization')).toBe(false);
 
       httpRequest.flush('something');
 
@@ -261,7 +261,7 @@ describe(`AuthHttpInterceptor`, () => {
 
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
-      expect(httpRequest.request.headers.has('Authorization')).toEqual(false);
+      expect(httpRequest.request.headers.has('Authorization')).toBe(false);
 
       httpRequest.flush('something');
 
@@ -296,11 +296,11 @@ describe(`AuthHttpInterceptor`, () => {
 
       const httpRequest = httpTestingController.expectOne(actionUrl);
 
-      expect(httpRequest.request.headers.has('Authorization')).toEqual(true);
+      expect(httpRequest.request.headers.has('Authorization')).toBe(true);
 
       const httpRequest2 = httpTestingController.expectOne(actionUrl2);
 
-      expect(httpRequest2.request.headers.has('Authorization')).toEqual(true);
+      expect(httpRequest2.request.headers.has('Authorization')).toBe(true);
 
       httpRequest.flush('something');
       httpRequest2.flush('something');

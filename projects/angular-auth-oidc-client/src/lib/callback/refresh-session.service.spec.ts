@@ -37,7 +37,7 @@ type IFrameCompletion =
     ? T
     : never;
 
-describe('RefreshSessionService ', () => {
+describe('RefreshSessionService', () => {
   beforeEach(() => {
     vi.useFakeTimers({ advanceTimeDelta: 1, shouldAdvanceTime: true });
   });

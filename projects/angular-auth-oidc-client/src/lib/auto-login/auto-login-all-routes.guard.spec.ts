@@ -16,7 +16,7 @@ import { StoragePersistenceService } from '../storage/storage-persistence.servic
 import { AutoLoginAllRoutesGuard } from './auto-login-all-routes.guard';
 import { AutoLoginService } from './auto-login.service';
 
-describe(`AutoLoginAllRoutesGuard`, () => {
+describe('AutoLoginAllRoutesGuard', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [RouterTestingModule],

@@ -38,7 +38,7 @@ describe('ResetAuthDataService', () => {
 
   describe('resetAuthorizationData', () => {
     it('should do nothing if no current configuration is provided', () => {
-      // arrange
+      // Arrange
       const resetUserDataInStoreSpy = vi
         .spyOn(userService, 'resetUserDataInStore')
         .mockReturnValue(undefined);
@@ -49,10 +49,10 @@ describe('ResetAuthDataService', () => {
         .spyOn(authStateService, 'setUnauthenticatedAndFireEvent')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       service.resetAuthorizationData(null, [{ configId: 'configId1' }]);
 
-      // assert
+      // Assert
       expect(resetUserDataInStoreSpy).not.toHaveBeenCalled();
       expect(resetStorageFlowDataSpy).not.toHaveBeenCalled();
       expect(setUnauthenticatedAndFireEventSpy).not.toHaveBeenCalled();

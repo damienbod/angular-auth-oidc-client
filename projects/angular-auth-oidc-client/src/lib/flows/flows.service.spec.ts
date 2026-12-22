@@ -12,7 +12,7 @@ import { StateValidationCallbackHandlerService } from './callback-handling/state
 import { UserCallbackHandlerService } from './callback-handling/user-callback-handler.service';
 import { FlowsService } from './flows.service';
 
-describe('Flows Service', () => {
+describe('FlowsService', () => {
   let service: FlowsService;
   let codeFlowCallbackHandlerService: CodeFlowCallbackHandlerService;
   let implicitFlowCallbackHandlerService: ImplicitFlowCallbackHandlerService;

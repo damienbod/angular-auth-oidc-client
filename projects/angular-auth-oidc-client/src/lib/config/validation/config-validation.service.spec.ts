@@ -6,7 +6,7 @@ import { LoggerService } from '../../logging/services/logger.service';
 import { OpenIdConfiguration } from '../openid-configuration';
 import { ConfigValidationService } from './config-validation.service';
 
-describe('Config Validation Service', () => {
+describe('ConfigValidationService', () => {
   let configValidationService: ConfigValidationService;
   let loggerService: LoggerService;
 

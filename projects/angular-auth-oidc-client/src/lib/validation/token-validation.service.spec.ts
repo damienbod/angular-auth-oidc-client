@@ -284,7 +284,7 @@ describe('TokenValidationService', () => {
         );
 
         // Assert
-        expect(result).toEqual(false);
+        expect(result).toBe(false);
       }
     );
 
@@ -296,7 +296,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
   });
 
@@ -466,7 +466,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(false);
+      expect(result).toBe(false);
     });
 
     it('should return false if header data has kid property and jwtKeys has same kid property but they are not valid with the token', async () => {
@@ -505,7 +505,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(false);
+      expect(result).toBe(false);
     });
 
     it('should return true if valid input is provided', async () => {
@@ -542,7 +542,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
 
     async function createRsaPssSignedToken(
@@ -613,7 +613,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
 
     it('should return false for a PS384 signed token with a tampered payload', async () => {
@@ -638,7 +638,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(false);
+      expect(result).toBe(false);
     });
 
     describe('key lookup', () => {
@@ -820,7 +820,7 @@ describe('TokenValidationService', () => {
 
         // Assert
         expect(publicJwk.kty).toEqual('OKP');
-        expect(result).toEqual(true);
+        expect(result).toBe(true);
       });
 
       it('should return true for a valid signature with the RFC 9864 alg Ed25519', async () => {
@@ -834,7 +834,7 @@ describe('TokenValidationService', () => {
         const result = await validate(idToken, [publicJwk]);
 
         // Assert
-        expect(result).toEqual(true);
+        expect(result).toBe(true);
       });
 
       it('should skip OKP keys of other curves when there is no kid', async () => {
@@ -849,7 +849,7 @@ describe('TokenValidationService', () => {
         const result = await validate(idToken, [x25519Key, publicJwk]);
 
         // Assert
-        expect(result).toEqual(true);
+        expect(result).toBe(true);
       });
 
       it('should return true for a valid signature without kid', async () => {
@@ -863,7 +863,7 @@ describe('TokenValidationService', () => {
         const result = await validate(idToken, [rsaKey, publicJwk]);
 
         // Assert
-        expect(result).toEqual(true);
+        expect(result).toBe(true);
       });
 
       it('should return false for a tampered payload', async () => {
@@ -880,7 +880,7 @@ describe('TokenValidationService', () => {
         const result = await validate(tamperedIdToken, [publicJwk]);
 
         // Assert
-        expect(result).toEqual(false);
+        expect(result).toBe(false);
       });
 
       it('should return false and log a warning if the browser does not support Ed25519', async () => {
@@ -901,7 +901,7 @@ describe('TokenValidationService', () => {
         const result = await validate(idToken, [publicJwk]);
 
         // Assert
-        expect(result).toEqual(false);
+        expect(result).toBe(false);
         expect(logWarningSpy).toHaveBeenCalledWith(
           configuration,
           'could not verify id_token signature with alg EdDSA',
@@ -943,7 +943,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
 
     it.each(['256', '384', '512'])(
@@ -957,7 +957,7 @@ describe('TokenValidationService', () => {
         );
 
         // Assert
-        expect(result).toEqual(false);
+        expect(result).toBe(false);
       }
     );
 
@@ -975,7 +975,7 @@ describe('TokenValidationService', () => {
       );
 
       // Assert
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
 
     describe('EdDSA', () => {
@@ -999,7 +999,7 @@ describe('TokenValidationService', () => {
           const result = await validate(sha512AtHash, alg);
 
           // Assert
-          expect(result).toEqual(true);
+          expect(result).toBe(true);
         }
       );
 
@@ -1010,7 +1010,7 @@ describe('TokenValidationService', () => {
           const result = await validate(sha256AtHash, alg);
 
           // Assert
-          expect(result).toEqual(false);
+          expect(result).toBe(false);
         }
       );
 
@@ -1021,7 +1021,7 @@ describe('TokenValidationService', () => {
           const result = await validate(sha256AtHash, alg);
 
           // Assert
-          expect(result).toEqual(true);
+          expect(result).toBe(true);
         }
       );
     });
@@ -1075,7 +1075,7 @@ describe('TokenValidationService', () => {
         );
 
         // Assert
-        expect(notExpired).toEqual(false);
+        expect(notExpired).toBe(false);
       }
     );
   });

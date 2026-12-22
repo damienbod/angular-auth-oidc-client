@@ -384,23 +384,22 @@ describe('UserCallbackHandlerService', () => {
         .spyOn(authStateService, 'updateAndPublishAuthState')
         .mockReturnValue(undefined);
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.callbackUser(callbackContext, allConfigs[0], allConfigs)
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(updateAndPublishAuthStateSpy).toHaveBeenCalledTimes(1);
-        expect(updateAndPublishAuthStateSpy).toHaveBeenCalledWith({
-          isAuthenticated: false,
-          validationResult: ValidationResult.MaxOffsetExpired,
-          isRenewProcess: false,
-          configId: 'configId1',
-        });
-        expect(err.message).toEqual(
+        )
+      ).rejects.toThrow(
+        new Error(
           'Failed to retrieve user info with error:  Error: Called for userData but they were null'
-        );
-      }
+        )
+      );
+      expect(updateAndPublishAuthStateSpy).toHaveBeenCalledTimes(1);
+      expect(updateAndPublishAuthStateSpy).toHaveBeenCalledWith({
+        isAuthenticated: false,
+        validationResult: ValidationResult.MaxOffsetExpired,
+        isRenewProcess: false,
+        configId: 'configId1',
+      });
     });
 
     it('should call resetAuthDataService.resetAuthorizationData if user info which are coming back are null', async () => {
@@ -436,17 +435,16 @@ describe('UserCallbackHandlerService', () => {
         .spyOn(resetAuthDataService, 'resetAuthorizationData')
         .mockReturnValue(undefined);
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.callbackUser(callbackContext, allConfigs[0], allConfigs)
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(resetAuthorizationDataSpy).toHaveBeenCalledTimes(1);
-        expect(err.message).toEqual(
+        )
+      ).rejects.toThrow(
+        new Error(
           'Failed to retrieve user info with error:  Error: Called for userData but they were null'
-        );
-      }
+        )
+      );
+      expect(resetAuthorizationDataSpy).toHaveBeenCalledTimes(1);
     });
 
     describe('without a validation result', () => {

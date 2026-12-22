@@ -11,7 +11,7 @@ import { TokenValidationService } from '../validation/token-validation.service';
 import { ValidationResult } from '../validation/validation-result';
 import { AuthStateService } from './auth-state.service';
 
-describe('Auth State Service', () => {
+describe('AuthStateService', () => {
   let authStateService: AuthStateService;
   let storagePersistenceService: StoragePersistenceService;
   let eventsService: PublicEventsService;
@@ -86,7 +86,7 @@ describe('Auth State Service', () => {
       });
     });
 
-    it('should throw correct event with single config', () => {
+    it('should emit the correct auth state with single config', () => {
       const spy = vi.fn();
 
       authStateService.authenticated$.subscribe(spy);
@@ -106,7 +106,7 @@ describe('Auth State Service', () => {
       });
     });
 
-    it('should throw correct event with multiple configs', () => {
+    it('should emit the correct auth state with multiple configs', () => {
       const spy = vi.fn();
 
       authStateService.authenticated$.subscribe(spy);
@@ -128,7 +128,7 @@ describe('Auth State Service', () => {
       });
     });
 
-    it('should throw correct event with multiple configs, one is authenticated', () => {
+    it('should emit the correct auth state with multiple configs, one is authenticated', () => {
       const allConfigs = [{ configId: 'configId1' }, { configId: 'configId2' }];
 
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockImplementation(
@@ -206,7 +206,7 @@ describe('Auth State Service', () => {
       expect(spy).toHaveBeenCalledWith({ configId: 'configId1' });
     });
 
-    it('should throw correct event with single config', () => {
+    it('should emit the correct auth state with single config', () => {
       const spy = vi.fn();
 
       authStateService.authenticated$.subscribe(spy);
@@ -227,7 +227,7 @@ describe('Auth State Service', () => {
       });
     });
 
-    it('should throw correct event with multiple configs', () => {
+    it('should emit the correct auth state with multiple configs', () => {
       const spy = vi.fn();
 
       authStateService.authenticated$.subscribe(spy);
@@ -249,7 +249,7 @@ describe('Auth State Service', () => {
       });
     });
 
-    it('should throw correct event with multiple configs, one is authenticated', () => {
+    it('should emit the correct auth state with multiple configs, one is authenticated', () => {
       vi.spyOn(storagePersistenceService, 'getAccessToken').mockImplementation(
         (...args: any[]): any => {
           if (args[0]?.configId === 'configId1') {
@@ -914,7 +914,7 @@ describe('Auth State Service', () => {
       expect(result).toEqual(expectedResult);
     });
 
-    it('should throw event when token is expired', () => {
+    it('should fire a TokenExpired event when the token is expired', () => {
       const validateAccessTokenNotExpiredResult = false;
       const expectedResult = !validateAccessTokenNotExpiredResult;
       // spyOn(configurationProvider, 'getOpenIDConfiguration').and.returnValue({ renewTimeBeforeTokenExpiresInSeconds: 5 });

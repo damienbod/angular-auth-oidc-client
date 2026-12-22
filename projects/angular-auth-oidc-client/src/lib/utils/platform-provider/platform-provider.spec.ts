@@ -3,7 +3,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PlatformProvider } from './platform.provider';
 
-describe('PlatformProvider Tests', () => {
+describe('PlatformProvider', () => {
   it('should create', () => {
     TestBed.configureTestingModule({
       providers: [

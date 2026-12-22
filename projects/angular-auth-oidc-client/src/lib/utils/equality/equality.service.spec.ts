@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { IFrameService } from '../../iframe/existing-iframe.service';
 import { EqualityService } from './equality.service';
 
-describe('EqualityService Tests', () => {
+describe('EqualityService', () => {
   let equalityHelperService: EqualityService;
 
   beforeEach(() => {

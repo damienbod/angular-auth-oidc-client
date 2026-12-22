@@ -46,77 +46,77 @@ describe('PopUpService', () => {
 
   describe('isCurrentlyInPopup', () => {
     it('should return false if can not access Session Storage', () => {
-      // arrange
+      // Arrange
       vi.stubGlobal('Storage', undefined);
       documentMock.defaultView = { opener: {} as Window } as Window;
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         popupauth: true,
       });
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false if cookies are disabled', () => {
-      // arrange
+      // Arrange
       vi.stubGlobal('navigator', { cookieEnabled: false });
       documentMock.defaultView = { opener: {} as Window } as Window;
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         popupauth: true,
       });
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false if window has no opener', () => {
-      // arrange
+      // Arrange
       documentMock.defaultView = { opener: null } as Window;
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         popupauth: true,
       });
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false if there is no window available', () => {
-      // arrange
+      // Arrange
       documentMock.defaultView = null;
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         popupauth: true,
       });
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false if there is no popup flag in storage', () => {
-      // arrange
+      // Arrange
       documentMock.defaultView = { opener: {} as Window } as Window;
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue(null);
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return false if window is its own opener', () => {
-      // arrange
+      // Arrange
       const windowMock: any = { opener: null };
 
       windowMock.opener = windowMock;
@@ -125,31 +125,31 @@ describe('PopUpService', () => {
         popupauth: true,
       });
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(false);
     });
 
     it('should return true if isCurrentlyInPopup', () => {
-      // arrange
+      // Arrange
       documentMock.defaultView = { opener: {} as Window } as Window;
       vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
         popupauth: true,
       });
       const config = {} as OpenIdConfiguration;
-      // act
+      // Act
       const result = popUpService.isCurrentlyInPopup(config);
 
-      // assert
+      // Assert
       expect(result).toBe(true);
     });
   });
 
   describe('openPopup', () => {
     it('should open the popup with parameters and default options', () => {
-      // arrange
+      // Arrange
       const popupSpy = vi.spyOn(window, 'open').mockImplementation(
         () =>
           ({
@@ -158,13 +158,13 @@ describe('PopUpService', () => {
           }) as Window
       );
 
-      // act
+      // Act
       popUpService.openPopUp('url', {}, { configId: 'configId1' });
 
-      // assert
+      // Assert
       expect(popupSpy).toHaveBeenCalledTimes(1);
 
-      // assert
+      // Assert
       expect(popupSpy).toHaveBeenCalledWith(
         'url',
         '_blank',
@@ -178,7 +178,7 @@ describe('PopUpService', () => {
     });
 
     it('should open the popup with parameters and passed options', () => {
-      // arrange
+      // Arrange
       const popupSpy = vi.spyOn(window, 'open').mockImplementation(
         () =>
           ({
@@ -187,13 +187,13 @@ describe('PopUpService', () => {
           }) as Window
       );
 
-      // act
+      // Act
       popUpService.openPopUp('url', { width: 100 }, { configId: 'configId1' });
 
-      // assert
+      // Assert
       expect(popupSpy).toHaveBeenCalledTimes(1);
 
-      // assert
+      // Assert
       expect(popupSpy).toHaveBeenCalledWith(
         'url',
         '_blank',
@@ -202,7 +202,7 @@ describe('PopUpService', () => {
     });
 
     it('should fall back to default width and height when passed values are falsy', () => {
-      // arrange
+      // Arrange
       const popupSpy = vi.spyOn(window, 'open').mockImplementation(
         () =>
           ({
@@ -211,14 +211,14 @@ describe('PopUpService', () => {
           }) as Window
       );
 
-      // act
+      // Act
       popUpService.openPopUp(
         'url',
         { width: 0, height: 0 },
         { configId: 'configId1' }
       );
 
-      // assert
+      // Assert
       // the default width/height (500) is used to center the popup
       const options = popupSpy.mock.calls[0][2] as string;
       const expectedLeft = window.screenLeft + (window.outerWidth - 500) / 2;
@@ -232,7 +232,7 @@ describe('PopUpService', () => {
     });
 
     it('should pass a comma separated, url-encoded options string', () => {
-      // arrange
+      // Arrange
       const popupSpy = vi.spyOn(window, 'open').mockImplementation(
         () =>
           ({
@@ -241,14 +241,14 @@ describe('PopUpService', () => {
           }) as Window
       );
 
-      // act
+      // Act
       popUpService.openPopUp(
         'url',
         { width: 100, height: 200 },
         { configId: 'configId1' }
       );
 
-      // assert
+      // Assert
       const options = popupSpy.mock.calls[0][2] as string;
 
       expect(options).toContain('width=100');
@@ -257,19 +257,19 @@ describe('PopUpService', () => {
     });
 
     it('should log error and return if popup could not be opened', () => {
-      // arrange
+      // Arrange
       vi.spyOn(window, 'open').mockImplementation(() => null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       popUpService.openPopUp('url', { width: 100 }, { configId: 'configId1' });
 
-      // assert
+      // Assert
       expect(loggerSpy).toHaveBeenCalledTimes(1);
 
-      // assert
+      // Assert
       expect(loggerSpy).toHaveBeenCalledWith(
         { configId: 'configId1' },
         'Could not open popup'
@@ -277,7 +277,7 @@ describe('PopUpService', () => {
     });
 
     it('should log error and not open or write storage if url is empty', () => {
-      // arrange
+      // Arrange
       const popupSpy = vi.spyOn(window, 'open').mockReturnValue(null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
@@ -286,13 +286,13 @@ describe('PopUpService', () => {
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(true);
 
-      // act
+      // Act
       popUpService.openPopUp('', {}, { configId: 'configId1' });
 
-      // assert
+      // Assert
       expect(loggerSpy).toHaveBeenCalledTimes(1);
 
-      // assert
+      // Assert
       expect(loggerSpy).toHaveBeenCalledWith(
         { configId: 'configId1' },
         'Could not open popup, url is empty'
@@ -302,16 +302,16 @@ describe('PopUpService', () => {
     });
 
     it('should do nothing if there is no window available', () => {
-      // arrange
+      // Arrange
       documentMock.defaultView = null;
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(true);
 
-      // act
+      // Act
       popUpService.openPopUp('url', {}, { configId: 'configId1' });
 
-      // assert
+      // Assert
       expect(writeSpy).not.toHaveBeenCalled();
     });
 
@@ -356,7 +356,7 @@ describe('PopUpService', () => {
       });
 
       it('should handle a received message with data', async () => {
-        // act
+        // Act
         popUpService.openPopUp('url', {}, { configId: 'configId1' });
 
         expect(popupResult).toEqual({} as PopupResult);
@@ -366,7 +366,7 @@ describe('PopUpService', () => {
 
         await vi.advanceTimersByTimeAsync(200);
 
-        // assert
+        // Assert
         expect(popupResult).toEqual({
           userClosed: false,
           receivedUrl: 'some-url1111',
@@ -375,14 +375,14 @@ describe('PopUpService', () => {
       });
 
       it('should remove the message listener, the storage flag and close the popup after a received message', async () => {
-        // act
+        // Act
         popUpService.openPopUp('url', {}, { configId: 'configId1' });
 
         listener(new MessageEvent('message', { data: 'some-url1111' }));
 
         await vi.advanceTimersByTimeAsync(200);
 
-        // assert
+        // Assert
         expect(removeEventListenerSpy).toHaveBeenCalledTimes(1);
         expect(removeEventListenerSpy).toHaveBeenCalledWith(
           'message',
@@ -397,14 +397,14 @@ describe('PopUpService', () => {
       });
 
       it('should not clean up if the window is gone when a message is received', async () => {
-        // arrange
+        // Arrange
         popUpService.openPopUp('url', {}, { configId: 'configId1' });
         documentMock.defaultView = null;
 
-        // act
+        // Act
         listener(new MessageEvent('message', { data: 'some-url1111' }));
 
-        // assert
+        // Assert
         expect(removeEventListenerSpy).not.toHaveBeenCalled();
         expect(removeItemSpy).not.toHaveBeenCalled();
         expect(closeSpy).not.toHaveBeenCalled();
@@ -416,7 +416,7 @@ describe('PopUpService', () => {
       });
 
       it('should clean up without firing an event when a message without data is received', async () => {
-        // act
+        // Act
         popUpService.openPopUp('url', {}, { configId: 'configId1' });
 
         expect(popupResult).toEqual({} as PopupResult);
@@ -426,7 +426,7 @@ describe('PopUpService', () => {
 
         await vi.advanceTimersByTimeAsync(200);
 
-        // assert
+        // Assert
         expect(popupResult).toEqual({} as PopupResult);
         expect(emittedResults.length).toBe(0);
         expect(removeEventListenerSpy).toHaveBeenCalledWith(
@@ -441,7 +441,7 @@ describe('PopUpService', () => {
       });
 
       it('should not clean up when a message without data is received and disableCleaningPopupOnInvalidMessage is true', async () => {
-        // act
+        // Act
         popUpService.openPopUp(
           'url',
           {},
@@ -453,7 +453,7 @@ describe('PopUpService', () => {
 
         listener(new MessageEvent('message', { data: null }));
 
-        // assert
+        // Assert
         expect(removeEventListenerSpy).not.toHaveBeenCalled();
         expect(removeItemSpy).not.toHaveBeenCalled();
         expect(closeSpy).not.toHaveBeenCalled();
@@ -465,17 +465,16 @@ describe('PopUpService', () => {
       });
 
       it('should emit when the user closes the popup', async () => {
-        // arrange & act
+        // Arrange
         popUpService.openPopUp('url', undefined, { configId: 'configId1' });
-
         expect(popupResult).toEqual({} as PopupResult);
         expect(removeItemSpy).not.toHaveBeenCalled();
 
+        // Act
         popup.closed = true;
-
         await vi.advanceTimersByTimeAsync(200);
 
-        // assert
+        // Assert
         expect(popupResult).toEqual({
           userClosed: true,
           receivedUrl: '',
@@ -491,15 +490,15 @@ describe('PopUpService', () => {
       });
 
       it('should stop polling the popup after it has been cleaned up', async () => {
-        // arrange
+        // Arrange
         popUpService.openPopUp('url', undefined, { configId: 'configId1' });
         popup.closed = true;
         await vi.advanceTimersByTimeAsync(200);
 
-        // act
+        // Act
         await vi.advanceTimersByTimeAsync(1000);
 
-        // assert
+        // Assert
         expect(emittedResults.length).toBe(1);
       });
     });
@@ -507,7 +506,7 @@ describe('PopUpService', () => {
 
   describe('sendMessageToMainWindow', () => {
     it('should do nothing if there is no window available', () => {
-      // arrange
+      // Arrange
       documentMock.defaultView = null;
       vi.stubGlobal('opener', {
         postMessage: () => undefined,
@@ -516,31 +515,31 @@ describe('PopUpService', () => {
         .spyOn(window.opener, 'postMessage')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       popUpService.sendMessageToMainWindow('someUrl', {
         configId: 'configId1',
       });
 
-      // assert
+      // Assert
       expect(postMessageSpy).not.toHaveBeenCalled();
     });
 
     it('should do nothing if window.opener is null', () => {
-      // arrange
+      // Arrange
       vi.stubGlobal('opener', null);
       const loggerSpy = vi
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       popUpService.sendMessageToMainWindow('', {});
 
-      // assert
+      // Assert
       expect(loggerSpy).not.toHaveBeenCalled();
     });
 
     it('should call postMessage when window opener is given', () => {
-      // arrange
+      // Arrange
       vi.stubGlobal('opener', {
         postMessage: () => undefined,
       });
@@ -548,13 +547,13 @@ describe('PopUpService', () => {
         .spyOn(window.opener, 'postMessage')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       popUpService.sendMessageToMainWindow('someUrl', {});
 
-      // assert
+      // Assert
       expect(sendMessageSpy).toHaveBeenCalledTimes(1);
 
-      // assert
+      // Assert
       expect(sendMessageSpy).toHaveBeenCalledWith(
         'someUrl',
         expect.any(String)
@@ -562,7 +561,7 @@ describe('PopUpService', () => {
     });
 
     it('should not postMessage and log debug when url is empty', () => {
-      // arrange
+      // Arrange
       vi.stubGlobal('opener', {
         postMessage: () => undefined,
       });
@@ -573,10 +572,10 @@ describe('PopUpService', () => {
         .spyOn(loggerService, 'logDebug')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       popUpService.sendMessageToMainWindow('', { configId: 'configId1' });
 
-      // assert
+      // Assert
       expect(sendMessageSpy).not.toHaveBeenCalled();
       expect(loggerSpy).toHaveBeenCalled();
     });

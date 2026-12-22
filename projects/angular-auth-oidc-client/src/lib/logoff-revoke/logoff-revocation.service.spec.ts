@@ -13,7 +13,7 @@ import { RedirectService } from '../utils/redirect/redirect.service';
 import { UrlService } from '../utils/url/url.service';
 import { LogoffRevocationService } from './logoff-revocation.service';
 
-describe('Logout and Revoke Service', () => {
+describe('LogoffRevocationService', () => {
   let service: LogoffRevocationService;
   let dataService: DataService;
   let loggerService: LoggerService;
@@ -217,7 +217,7 @@ describe('Logout and Revoke Service', () => {
         throwError(() => new Error('Error'))
       );
 
-      // Act
+      // Act & Assert
       await expect(
         firstValueFrom(service.revokeAccessToken(config))
       ).rejects.toThrow('Revocation request failed');
@@ -247,6 +247,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeAccessToken(config));
 
       // Assert
@@ -279,6 +280,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeAccessToken(config));
 
       // Assert
@@ -312,6 +314,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.revokeAccessToken(config))
       ).rejects.toThrow('Revocation request failed');
@@ -450,7 +453,7 @@ describe('Logout and Revoke Service', () => {
         throwError(() => new Error('Error'))
       );
 
-      // Act
+      // Act & Assert
       await expect(
         firstValueFrom(service.revokeRefreshToken(config))
       ).rejects.toThrow('Revocation request failed');
@@ -480,6 +483,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeRefreshToken(config));
 
       // Assert
@@ -512,6 +516,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act
       const res = await firstValueFrom(service.revokeRefreshToken(config));
 
       // Assert
@@ -545,6 +550,7 @@ describe('Logout and Revoke Service', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(service.revokeRefreshToken(config))
       ).rejects.toThrow('Revocation request failed');
@@ -906,7 +912,7 @@ describe('Logout and Revoke Service', () => {
       expect(revokeAccessTokenSpy).toHaveBeenCalled();
     });
 
-    it('should log error when revokeaccesstoken throws an error', async () => {
+    it('should log error when revoking the access token fails after the refresh token was revoked', async () => {
       // Arrange
       const paramToken = 'damien';
       const config = { configId: 'configId1' };
@@ -934,7 +940,7 @@ describe('Logout and Revoke Service', () => {
         throwError(() => new Error('Error'))
       );
 
-      // Act
+      // Act & Assert
       await expect(
         firstValueFrom(service.logoffAndRevokeTokens(config, [config]))
       ).rejects.toThrow('revoke token failed');
@@ -1046,7 +1052,7 @@ describe('Logout and Revoke Service', () => {
       expect(revokeAccessTokenSpy).toHaveBeenCalled();
     });
 
-    it('should log error when revokeaccesstoken throws an error', async () => {
+    it('should log error when revoking the access token fails and storage holds no refresh token', async () => {
       // Arrange
       const config = { configId: 'configId1' };
 
@@ -1070,7 +1076,7 @@ describe('Logout and Revoke Service', () => {
         throwError(() => new Error('Error'))
       );
 
-      // Act
+      // Act & Assert
       await expect(
         firstValueFrom(service.logoffAndRevokeTokens(config, [config]))
       ).rejects.toThrow('revoke accessToken failed');

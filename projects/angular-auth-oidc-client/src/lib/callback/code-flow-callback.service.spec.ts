@@ -10,7 +10,7 @@ import { FlowsService } from '../flows/flows.service';
 import { CodeFlowCallbackService } from './code-flow-callback.service';
 import { IntervalService } from './interval.service';
 
-describe('CodeFlowCallbackService ', () => {
+describe('CodeFlowCallbackService', () => {
   let codeFlowCallbackService: CodeFlowCallbackService;
   let intervalService: IntervalService;
   let flowsService: FlowsService;

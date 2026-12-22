@@ -39,16 +39,11 @@ describe('AuthWellKnownService', () => {
 
   describe('getAuthWellKnownEndPoints', () => {
     it('should throw an error from getAuthWellKnownEndPoints if no config is provided', async () => {
-      try {
-        await firstValueFrom(service.queryAndStoreAuthWellKnownEndPoints(null));
-        expect.fail('expected an error');
-      } catch (error: any) {
-        expect(error).toEqual(
-          new Error(
-            'Please provide a configuration before setting up the module'
-          )
-        );
-      }
+      await expect(
+        firstValueFrom(service.queryAndStoreAuthWellKnownEndPoints(null))
+      ).rejects.toThrow(
+        new Error('Please provide a configuration before setting up the module')
+      );
     });
 
     it('should always call the data service from getAuthWellKnownEndPoints', async () => {
@@ -101,7 +96,7 @@ describe('AuthWellKnownService', () => {
       expect(result).toEqual({ issuer: 'anything' });
     });
 
-    it('should throw `ConfigLoadingFailed` event when error happens from http', async () => {
+    it('should fire a `ConfigLoadingFailed` event and rethrow when error happens from http', async () => {
       const httpError = new HttpErrorResponse({
         status: 404,
         statusText: 'Not Found',
@@ -114,21 +109,16 @@ describe('AuthWellKnownService', () => {
         .spyOn(publicEventsService, 'fireEvent')
         .mockReturnValue(undefined);
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.queryAndStoreAuthWellKnownEndPoints({ configId: 'configId1' })
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err).toBe(httpError);
-        expect(err.status).toBe(404);
-        expect(publicEventsServiceSpy).toHaveBeenCalledTimes(1);
-        expect(publicEventsServiceSpy).toHaveBeenCalledTimes(1);
-        expect(publicEventsServiceSpy).toHaveBeenCalledWith(
-          EventTypes.ConfigLoadingFailed,
-          null
-        );
-      }
+        )
+      ).rejects.toBe(httpError);
+      expect(publicEventsServiceSpy).toHaveBeenCalledTimes(1);
+      expect(publicEventsServiceSpy).toHaveBeenCalledWith(
+        EventTypes.ConfigLoadingFailed,
+        null
+      );
     });
   });
 });

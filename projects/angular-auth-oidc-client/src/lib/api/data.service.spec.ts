@@ -11,7 +11,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { DataService, formUrlEncodedHeaders } from './data.service';
 
-describe('Data Service', () => {
+describe('DataService', () => {
   let dataService: DataService;
   let httpMock: HttpTestingController;
 

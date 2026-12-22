@@ -5,7 +5,7 @@ import { EventTypes } from './event-types';
 import type { OidcClientNotification } from './notification';
 import { PublicEventsService } from './public-events.service';
 
-describe('Events Service', () => {
+describe('PublicEventsService', () => {
   let eventsService: PublicEventsService;
 
   beforeEach(() => {
