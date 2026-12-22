@@ -277,13 +277,10 @@ describe('ParLoginService', () => {
       const config = {};
       const allConfigs = [config];
 
-      try {
-        await firstValueFrom(service.loginWithPopUpPar(config, allConfigs));
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(loggerSpy).toHaveBeenCalled();
-        expect(err.message).toBe('Invalid response type!');
-      }
+      await expect(
+        firstValueFrom(service.loginWithPopUpPar(config, allConfigs))
+      ).rejects.toThrow(new Error('Invalid response type!'));
+      expect(loggerSpy).toHaveBeenCalled();
     });
 
     it('should call parService.postParRequest without custom params when no custom params are passed', async () => {
@@ -306,15 +303,12 @@ describe('ParLoginService', () => {
         .spyOn(parService, 'postParRequest')
         .mockReturnValue(of({ requestUri: 'requestUri' } as ParResponse));
 
-      try {
-        await firstValueFrom(service.loginWithPopUpPar(config, allConfigs));
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(spy).toHaveBeenCalled();
-        expect(err.message).toBe(
-          "Could not create URL with param requestUri: 'undefined'"
-        );
-      }
+      await expect(
+        firstValueFrom(service.loginWithPopUpPar(config, allConfigs))
+      ).rejects.toThrow(
+        new Error("Could not create URL with param requestUri: 'undefined'")
+      );
+      expect(spy).toHaveBeenCalled();
     });
 
     it('should call parService.postParRequest with custom params when custom params are passed', async () => {
@@ -337,22 +331,19 @@ describe('ParLoginService', () => {
         .spyOn(parService, 'postParRequest')
         .mockReturnValue(of({ requestUri: 'requestUri' } as ParResponse));
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.loginWithPopUpPar(config, allConfigs, {
             customParams: { some: 'thing' },
           })
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith(config, {
-          customParams: { some: 'thing' },
-        });
-        expect(err.message).toBe(
-          "Could not create URL with param requestUri: 'undefined'"
-        );
-      }
+        )
+      ).rejects.toThrow(
+        new Error("Could not create URL with param requestUri: 'undefined'")
+      );
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(config, {
+        customParams: { some: 'thing' },
+      });
     });
 
     it('should return undefined and log error when no URL could be created', async () => {
@@ -379,19 +370,16 @@ describe('ParLoginService', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.loginWithPopUpPar(config, allConfigs, {
             customParams: { some: 'thing' },
           })
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toBe(
-          "Could not create URL with param requestUri: ''"
-        );
-        expect(spy).toHaveBeenCalledTimes(1);
-      }
+        )
+      ).rejects.toThrow(
+        new Error("Could not create URL with param requestUri: ''")
+      );
+      expect(spy).toHaveBeenCalledTimes(1);
     });
 
     it('should call popupService openPopUp when URL could be created', async () => {

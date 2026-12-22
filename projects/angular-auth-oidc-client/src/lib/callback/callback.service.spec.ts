@@ -9,7 +9,7 @@ import { CallbackService } from './callback.service';
 import { CodeFlowCallbackService } from './code-flow-callback.service';
 import { ImplicitFlowCallbackService } from './implicit-flow-callback.service';
 
-describe('CallbackService ', () => {
+describe('CallbackService', () => {
   let callbackService: CallbackService;
   let implicitFlowCallbackService: ImplicitFlowCallbackService;
   let codeFlowCallbackService: CodeFlowCallbackService;

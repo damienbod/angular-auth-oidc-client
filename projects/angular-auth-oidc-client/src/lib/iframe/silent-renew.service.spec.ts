@@ -18,7 +18,7 @@ import {
   SilentRenewService,
 } from './silent-renew.service';
 
-describe('SilentRenewService  ', () => {
+describe('SilentRenewService', () => {
   beforeEach(() => {
     vi.useFakeTimers({ advanceTimeDelta: 1, shouldAdvanceTime: true });
   });
@@ -238,34 +238,31 @@ describe('SilentRenewService  ', () => {
       const url = 'url-part-1';
       const urlParts = 'error=some_error';
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           silentRenewService.codeFlowCallbackSilentRenewIframe(
             [url, urlParts],
             config,
             allConfigs
           )
-        );
-        expect.fail('expected an error');
-      } catch (error: any) {
-        expect(error).toEqual(new Error('some_error'));
-        expect(spy).not.toHaveBeenCalled();
-        expect(authStateServiceSpy).toHaveBeenCalledTimes(1);
-        expect(authStateServiceSpy).toHaveBeenCalledWith({
-          isAuthenticated: false,
-          validationResult: ValidationResult.LoginRequired,
-          isRenewProcess: true,
-          configId: 'configId1',
-        });
-        expect(resetAuthorizationDataSpy).toHaveBeenCalledTimes(1);
-        expect(resetAuthorizationDataSpy).toHaveBeenCalledWith(
-          config,
-          allConfigs
-        );
-        expect(setNonceSpy).toHaveBeenCalledTimes(1);
-        expect(setNonceSpy).toHaveBeenCalledWith('', config);
-        expect(stopPeriodicTokenCheckSpy).toHaveBeenCalledTimes(1);
-      }
+        )
+      ).rejects.toThrow(new Error('some_error'));
+      expect(spy).not.toHaveBeenCalled();
+      expect(authStateServiceSpy).toHaveBeenCalledTimes(1);
+      expect(authStateServiceSpy).toHaveBeenCalledWith({
+        isAuthenticated: false,
+        validationResult: ValidationResult.LoginRequired,
+        isRenewProcess: true,
+        configId: 'configId1',
+      });
+      expect(resetAuthorizationDataSpy).toHaveBeenCalledTimes(1);
+      expect(resetAuthorizationDataSpy).toHaveBeenCalledWith(
+        config,
+        allConfigs
+      );
+      expect(setNonceSpy).toHaveBeenCalledTimes(1);
+      expect(setNonceSpy).toHaveBeenCalledWith('', config);
+      expect(stopPeriodicTokenCheckSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should keep the error_description of the url on the thrown error', async () => {
@@ -273,21 +270,19 @@ describe('SilentRenewService  ', () => {
       const allConfigs = [config];
       const url = 'url-part-1';
       const urlParts = 'error=some_error&error_description=some_description';
+      const result = firstValueFrom(
+        silentRenewService.codeFlowCallbackSilentRenewIframe(
+          [url, urlParts],
+          config,
+          allConfigs
+        )
+      );
 
-      try {
-        await firstValueFrom(
-          silentRenewService.codeFlowCallbackSilentRenewIframe(
-            [url, urlParts],
-            config,
-            allConfigs
-          )
-        );
-        expect.fail('expected an error');
-      } catch (error: any) {
-        expect(error).toBeInstanceOf(SilentRenewCallbackError);
-        expect(error.message).toBe('some_error');
-        expect(error.errorDescription).toBe('some_description');
-      }
+      await expect(result).rejects.toBeInstanceOf(SilentRenewCallbackError);
+      await expect(result).rejects.toMatchObject({
+        message: 'some_error',
+        errorDescription: 'some_description',
+      });
     });
   });
 

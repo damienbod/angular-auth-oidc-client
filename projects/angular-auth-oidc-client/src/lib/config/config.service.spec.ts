@@ -13,7 +13,7 @@ import { StsConfigLoader, StsConfigStaticLoader } from './loader/config-loader';
 import { OpenIdConfiguration } from './openid-configuration';
 import { ConfigValidationService } from './validation/config-validation.service';
 
-describe('Configuration Service', () => {
+describe('ConfigurationService', () => {
   let configService: ConfigurationService;
   let publicEventsService: PublicEventsService;
   let authWellKnownService: AuthWellKnownService;

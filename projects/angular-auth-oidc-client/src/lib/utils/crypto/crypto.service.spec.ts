@@ -27,17 +27,15 @@ describe('CryptoService', () => {
   });
 
   it('should return crypto if crypto is present', () => {
-    // arrange
-
-    // act
+    // Act
     const crypto = cryptoService.getCrypto();
 
-    // assert
+    // Assert
     expect(crypto).toBe('some-thing');
   });
 });
 
-describe('CryptoService: msCrypto', () => {
+describe('CryptoService with msCrypto', () => {
   let cryptoService: CryptoService;
 
   beforeEach(() => {
@@ -61,12 +59,10 @@ describe('CryptoService: msCrypto', () => {
   });
 
   it('should return msCrypto if crypto is not present', () => {
-    // arrange
-
-    // act
+    // Act
     const crypto = cryptoService.getCrypto();
 
-    // assert
+    // Assert
     expect(crypto).toBe('some-msCrypto-thing');
   });
 });

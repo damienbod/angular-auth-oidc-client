@@ -78,17 +78,18 @@ describe('LoginService', () => {
     });
 
     it('should store the customParams to the storage if customParams are given', () => {
-      // arrange
+      // Arrange
       const config = { usePushedAuthorisationRequests: false };
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(true);
       const authOptions = { customParams: { custom: 'params' } };
 
+      // Act
       service.login(config, authOptions);
 
+      // Assert
       expect(storagePersistenceServiceSpy).toHaveBeenCalledTimes(1);
-
       expect(storagePersistenceServiceSpy).toHaveBeenCalledWith(
         'storageCustomParamsAuthRequest',
         { custom: 'params' },
@@ -97,7 +98,7 @@ describe('LoginService', () => {
     });
 
     it("should throw error if configuration is null and doesn't call loginPar or loginStandard", () => {
-      // arrange
+      // Arrange
       const config = null;
       const loginParSpy = vi
         .spyOn(parLoginService, 'loginPar')
@@ -106,10 +107,10 @@ describe('LoginService', () => {
         .spyOn(standardLoginService, 'loginStandard')
         .mockReturnValue(undefined);
       const authOptions = { customParams: { custom: 'params' } };
-      // act
+      // Act
       const fn = (): void => service.login(config, authOptions);
 
-      // assert
+      // Assert
       expect(fn).toThrow(
         new Error('Please provide a configuration before setting up the module')
       );
@@ -120,7 +121,7 @@ describe('LoginService', () => {
 
   describe('loginWithPopUp', () => {
     it('should call parLoginService loginWithPopUpPar if usePushedAuthorisationRequests is true', async () => {
-      // arrange
+      // Arrange
       const config = { usePushedAuthorisationRequests: true };
       const loginWithPopUpPar = vi
         .spyOn(parLoginService, 'loginWithPopUpPar')
@@ -129,16 +130,16 @@ describe('LoginService', () => {
         .spyOn(popUpLoginService, 'loginWithPopUpStandard')
         .mockReturnValue(of({} as LoginResponse));
 
-      // act
+      // Act
       await firstValueFrom(service.loginWithPopUp(config, [config]));
 
-      // assert
+      // Assert
       expect(loginWithPopUpPar).toHaveBeenCalledTimes(1);
       expect(loginWithPopUpStandardSpy).not.toHaveBeenCalled();
     });
 
     it('should call standardLoginService loginstandard if usePushedAuthorisationRequests is false', async () => {
-      // arrange
+      // Arrange
       const config = { usePushedAuthorisationRequests: false };
       const loginWithPopUpPar = vi
         .spyOn(parLoginService, 'loginWithPopUpPar')
@@ -147,16 +148,16 @@ describe('LoginService', () => {
         .spyOn(popUpLoginService, 'loginWithPopUpStandard')
         .mockReturnValue(of({} as LoginResponse));
 
-      // act
+      // Act
       await firstValueFrom(service.loginWithPopUp(config, [config]));
 
-      // assert
+      // Assert
       expect(loginWithPopUpPar).not.toHaveBeenCalled();
       expect(loginWithPopUpStandardSpy).toHaveBeenCalledTimes(1);
     });
 
     it('should store the customParams to the storage if customParams are given', async () => {
-      // arrange
+      // Arrange
       const config = { usePushedAuthorisationRequests: false };
       const storagePersistenceServiceSpy = vi
         .spyOn(storagePersistenceService, 'write')
@@ -167,14 +168,14 @@ describe('LoginService', () => {
         of({} as LoginResponse)
       );
 
-      // act
+      // Act
       await firstValueFrom(
         service.loginWithPopUp(config, [config], authOptions)
       );
 
-      // assert
+      // Assert
       expect(storagePersistenceServiceSpy).toHaveBeenCalledTimes(1);
-      // assert
+      // Assert
       expect(storagePersistenceServiceSpy).toHaveBeenCalledWith(
         'storageCustomParamsAuthRequest',
         { custom: 'params' },
@@ -183,7 +184,7 @@ describe('LoginService', () => {
     });
 
     it('should throw error if configuration is null', () => {
-      // arrange
+      // Arrange
       const config = null;
       const loginWithPopUpParSpy = vi
         .spyOn(parLoginService, 'loginWithPopUpPar')
@@ -191,12 +192,12 @@ describe('LoginService', () => {
       const loginWithPopUpStandardSpy = vi
         .spyOn(popUpLoginService, 'loginWithPopUpStandard')
         .mockReturnValue(EMPTY);
-      // act
+      // Act
       const fn = (): void => {
         service.loginWithPopUp(config, []);
       };
 
-      // assert
+      // Assert
       expect(fn).toThrow(
         new Error('Please provide a configuration before setting up the module')
       );
@@ -205,7 +206,7 @@ describe('LoginService', () => {
     });
 
     it('should return error if there is already a popup open', async () => {
-      // arrange
+      // Arrange
       const config = { usePushedAuthorisationRequests: false };
       const authOptions = { customParams: { custom: 'params' } };
       const loginWithPopUpPar = vi
@@ -217,12 +218,12 @@ describe('LoginService', () => {
 
       vi.spyOn(popUpService, 'isCurrentlyInPopup').mockReturnValue(true);
 
-      // act
+      // Act
       const result = await firstValueFrom(
         service.loginWithPopUp(config, [config], authOptions)
       );
 
-      // assert
+      // Assert
       expect(result).toEqual({
         errorMessage: 'There is already a popup open.',
       } as LoginResponse);

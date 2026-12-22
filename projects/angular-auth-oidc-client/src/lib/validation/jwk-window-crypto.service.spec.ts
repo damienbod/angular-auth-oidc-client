@@ -82,7 +82,7 @@ describe('JwkWindowCryptoService', () => {
           service.verifyKey(alg, c, signature, headerAndPayloadString)
         )
         .then((value) => {
-          expect(value).toEqual(true);
+          expect(value).toBe(true);
         });
     });
   });

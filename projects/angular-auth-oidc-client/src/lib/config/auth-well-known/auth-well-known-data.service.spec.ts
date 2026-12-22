@@ -214,17 +214,14 @@ describe('AuthWellKnownDataService', () => {
         authWellknownEndpointUrl: undefined,
       };
 
-      try {
-        await firstValueFrom(service.getWellKnownEndPointsForConfig(config));
-        expect.fail('expected an error');
-      } catch (error: any) {
-        expect(loggerSpy).toHaveBeenCalledTimes(1);
-        expect(loggerSpy).toHaveBeenCalledWith(
-          config,
-          'no authWellknownEndpoint given!'
-        );
-        expect(error.message).toEqual('no authWellknownEndpoint given!');
-      }
+      await expect(
+        firstValueFrom(service.getWellKnownEndPointsForConfig(config))
+      ).rejects.toThrow(new Error('no authWellknownEndpoint given!'));
+      expect(loggerSpy).toHaveBeenCalledTimes(1);
+      expect(loggerSpy).toHaveBeenCalledWith(
+        config,
+        'no authWellknownEndpoint given!'
+      );
     });
 
     it('should merge the mapped endpoints with the provided endpoints', async () => {
@@ -269,26 +266,18 @@ describe('AuthWellKnownDataService', () => {
         authWellknownEndpointUrl: DUMMY_WELL_KNOWN_DOCUMENT.issuer,
       };
 
-      try {
-        const result = await firstValueFrom(
-          service.getWellKnownEndPointsForConfig(config)
-        );
-
-        expect.fail(
-          `Retrieval was supposed to fail. Well known endpoints returned : ${JSON.stringify(
-            result
-          )}`
-        );
-      } catch (error: any) {
-        expect(loggerSpy).toHaveBeenCalledTimes(1);
-        expect(loggerSpy).toHaveBeenCalledWith(
-          config,
+      await expect(
+        firstValueFrom(service.getWellKnownEndPointsForConfig(config))
+      ).rejects.toThrow(
+        new Error(
           `Issuer mismatch. Well known issuer ${DUMMY_MALICIOUS_URL} does not match configured well known url ${DUMMY_WELL_KNOWN_DOCUMENT.issuer}`
-        );
-        expect(error.message).toEqual(
-          `Issuer mismatch. Well known issuer ${DUMMY_MALICIOUS_URL} does not match configured well known url ${DUMMY_WELL_KNOWN_DOCUMENT.issuer}`
-        );
-      }
+        )
+      );
+      expect(loggerSpy).toHaveBeenCalledTimes(1);
+      expect(loggerSpy).toHaveBeenCalledWith(
+        config,
+        `Issuer mismatch. Well known issuer ${DUMMY_MALICIOUS_URL} does not match configured well known url ${DUMMY_WELL_KNOWN_DOCUMENT.issuer}`
+      );
     });
 
     it('should throw no error if well known issuer does not match authwellknownUrl and validation is disabled', async () => {

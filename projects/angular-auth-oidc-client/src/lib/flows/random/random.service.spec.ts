@@ -5,7 +5,7 @@ import { LoggerService } from '../../logging/services/logger.service';
 import { CryptoService } from '../../utils/crypto/crypto.service';
 import { RandomService } from './random.service';
 
-describe('RandomService Tests', () => {
+describe('RandomService', () => {
   let randomService: RandomService;
 
   beforeEach(() => {

@@ -7,7 +7,7 @@ import { CryptoService } from '../utils/crypto/crypto.service';
 import { FlowsDataService } from './flows-data.service';
 import { RandomService } from './random/random.service';
 
-describe('Flows Data Service', () => {
+describe('FlowsDataService', () => {
   let service: FlowsDataService;
   let storagePersistenceService: StoragePersistenceService;
 
@@ -240,7 +240,7 @@ describe('Flows Data Service', () => {
     });
 
     it('should return false when the state object does not exist', () => {
-      // arrange
+      // Arrange
       vi.spyOn(storagePersistenceService, 'read').mockImplementation(
         (...args: any[]) => {
           if (args[0] === 'storageCodeFlowInProgress') {
@@ -251,12 +251,12 @@ describe('Flows Data Service', () => {
         }
       );
 
-      // act
+      // Act
       const isCodeFlowInProgressResult = service.isCodeFlowInProgress({
         configId: 'configId1',
       });
 
-      // assert
+      // Assert
       expect(isCodeFlowInProgressResult).toBe(false);
     });
   });

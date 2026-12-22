@@ -38,7 +38,7 @@ const defaultIdTokenUrl =
   '&nonce=nonce' +
   '&state=state';
 
-describe('UrlService Tests', () => {
+describe('UrlService', () => {
   let service: UrlService;
   let flowHelper: FlowHelper;
   let flowsDataService: FlowsDataService;

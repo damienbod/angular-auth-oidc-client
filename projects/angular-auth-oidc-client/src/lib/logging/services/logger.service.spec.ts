@@ -8,7 +8,7 @@ import { LoggerService } from './logger.service';
 // null is not a valid LogLevel but must be handled at runtime
 const NULL_LOG_LEVEL = null as unknown as LogLevel;
 
-describe('Logger Service', () => {
+describe('LoggerService', () => {
   let loggerService: LoggerService;
 
   beforeEach(() => {

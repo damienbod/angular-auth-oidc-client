@@ -265,20 +265,19 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         of(null as unknown as JwtKeys)
       );
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
             callbackContext,
             allconfigs[0],
             allconfigs
           )
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toEqual(
+        )
+      ).rejects.toThrow(
+        new Error(
           `Failed to retrieve signing key with error: Error: Failed to retrieve signing key`
-        );
-      }
+        )
+      );
     });
 
     it('should return error if no jwtKeys have been in the call --> keys throw an error', async () => {
@@ -300,20 +299,19 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         throwError(() => new Error('error'))
       );
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
             callbackContext,
             allconfigs[0],
             allconfigs
           )
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toEqual(
+        )
+      ).rejects.toThrow(
+        new Error(
           `Failed to retrieve signing key with error: Error: Error: error`
-        );
-      }
+        )
+      );
     });
 
     it('should return error if callbackContext.authresult has an error property filled', async () => {
@@ -327,20 +325,17 @@ describe('HistoryJwtKeysCallbackHandlerService', () => {
         },
       ];
 
-      try {
-        await firstValueFrom(
+      await expect(
+        firstValueFrom(
           service.callbackHistoryAndResetJwtKeys(
             callbackContext,
             allconfigs[0],
             allconfigs
           )
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toEqual(
-          `AuthCallback AuthResult came with error: someError`
-        );
-      }
+        )
+      ).rejects.toThrow(
+        new Error(`AuthCallback AuthResult came with error: someError`)
+      );
     });
 
     it('should call resetAuthorizationData, reset nonce and authStateService in case of an error', async () => {

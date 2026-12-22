@@ -27,7 +27,7 @@ const DUMMY_USER_DATA = {
 
 type StoredValues = Partial<Record<StorageKeys, unknown>>;
 
-describe('User Service', () => {
+describe('UserService', () => {
   let loggerService: LoggerService;
   let userService: UserService;
   let storagePersistenceService: StoragePersistenceService;

@@ -55,7 +55,7 @@ describe('PopUpLoginService', () => {
 
   describe('loginWithPopUpStandard', () => {
     it('should do nothing if it has an invalid response type', async () => {
-      // arrange
+      // Arrange
       const config = { responseType: 'stubValue' };
 
       vi.spyOn(
@@ -66,21 +66,17 @@ describe('PopUpLoginService', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
-      // act
-      try {
-        await firstValueFrom(
+      // Act & Assert
+      await expect(
+        firstValueFrom(
           popUpLoginService.loginWithPopUpStandard(config, [config])
-        );
-        expect.fail('expected an error');
-      } catch (err: any) {
-        // assert
-        expect(loggerSpy).toHaveBeenCalled();
-        expect(err.message).toBe('Invalid response type!');
-      }
+        )
+      ).rejects.toThrow(new Error('Invalid response type!'));
+      expect(loggerSpy).toHaveBeenCalled();
     });
 
     it('should call urlService.getAuthorizeUrl() if everything fits', async () => {
-      // arrange
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -102,17 +98,17 @@ describe('PopUpLoginService', () => {
         of({} as LoginResponse)
       );
 
-      // act
+      // Act
       await firstValueFrom(
         popUpLoginService.loginWithPopUpStandard(config, [config])
       );
 
-      // assert
+      // Assert
       expect(urlService.getAuthorizeUrl).toHaveBeenCalled();
     });
 
     it('should open popup if everything fits', async () => {
-      // arrange
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -137,17 +133,17 @@ describe('PopUpLoginService', () => {
         .spyOn(popupService, 'openPopUp')
         .mockReturnValue(undefined);
 
-      // act
+      // Act
       await firstValueFrom(
         popUpLoginService.loginWithPopUpStandard(config, [config])
       );
 
-      // assert
+      // Assert
       expect(popupSpy).toHaveBeenCalled();
     });
 
     it('should return three properties when popupservice received an url', async () => {
-      // arrange
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -181,14 +177,14 @@ describe('PopUpLoginService', () => {
 
       vi.spyOn(popupService, 'result$', 'get').mockReturnValue(of(popupResult));
 
-      // act
+      // Act
       const result = await firstValueFrom(
         popUpLoginService.loginWithPopUpStandard(config, [config])
       );
 
-      // assert
+      // Assert
       expect(checkAuthSpy).toHaveBeenCalledTimes(1);
-      // assert
+      // Assert
       expect(checkAuthSpy).toHaveBeenCalledWith(config, [config], 'someUrl');
 
       expect(result).toEqual({
@@ -201,7 +197,7 @@ describe('PopUpLoginService', () => {
     });
 
     it('should return two properties if popup was closed by user', async () => {
-      // arrange
+      // Arrange
       const config = {
         authWellknownEndpointUrl: 'authWellknownEndpoint',
         responseType: 'stubValue',
@@ -225,12 +221,12 @@ describe('PopUpLoginService', () => {
 
       vi.spyOn(popupService, 'result$', 'get').mockReturnValue(of(popupResult));
 
-      // act
+      // Act
       const result = await firstValueFrom(
         popUpLoginService.loginWithPopUpStandard(config, [config])
       );
 
-      // assert
+      // Assert
       expect(checkAuthSpy).not.toHaveBeenCalled();
       expect(result).toEqual({
         isAuthenticated: false,

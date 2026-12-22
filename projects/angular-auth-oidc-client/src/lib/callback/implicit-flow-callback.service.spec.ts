@@ -10,7 +10,7 @@ import { FlowsService } from '../flows/flows.service';
 import { ImplicitFlowCallbackService } from './implicit-flow-callback.service';
 import { IntervalService } from './interval.service';
 
-describe('ImplicitFlowCallbackService ', () => {
+describe('ImplicitFlowCallbackService', () => {
   let implicitFlowCallbackService: ImplicitFlowCallbackService;
   let intervalService: IntervalService;
   let flowsService: FlowsService;

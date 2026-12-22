@@ -25,7 +25,7 @@ const DUMMY_JWKS = {
   ],
 };
 
-describe('Signin Key Data Service', () => {
+describe('SigninKeyDataService', () => {
   let service: SigninKeyDataService;
   let storagePersistenceService: StoragePersistenceService;
   let dataService: DataService;

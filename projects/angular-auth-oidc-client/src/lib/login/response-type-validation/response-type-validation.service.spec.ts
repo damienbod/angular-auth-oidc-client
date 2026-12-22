@@ -41,7 +41,7 @@ describe('ResponseTypeValidationService', () => {
         configId: 'configId1',
       });
 
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
 
     it('should return true if current configured flow is code flow', () => {
@@ -54,7 +54,7 @@ describe('ResponseTypeValidationService', () => {
         configId: 'configId1',
       });
 
-      expect(result).toEqual(true);
+      expect(result).toBe(true);
     });
 
     it('should return false if current configured flow is neither code nor implicit flow', () => {
@@ -67,7 +67,7 @@ describe('ResponseTypeValidationService', () => {
         configId: 'configId1',
       });
 
-      expect(result).toEqual(false);
+      expect(result).toBe(false);
     });
   });
 });

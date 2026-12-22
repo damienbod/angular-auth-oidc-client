@@ -55,14 +55,13 @@ describe('ParService', () => {
         }
       );
 
-      try {
-        await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toBe(
+      await expect(
+        firstValueFrom(service.postParRequest({ configId: 'configId1' }))
+      ).rejects.toThrow(
+        new Error(
           'Could not read PAR endpoint because authWellKnownEndPoints are not given'
-        );
-      }
+        )
+      );
     });
 
     it('should throw error if par endpoint does not exist in storage', async () => {
@@ -79,14 +78,11 @@ describe('ParService', () => {
         }
       );
 
-      try {
-        await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toBe(
-          'Could not read PAR endpoint from authWellKnownEndpoints'
-        );
-      }
+      await expect(
+        firstValueFrom(service.postParRequest({ configId: 'configId1' }))
+      ).rejects.toThrow(
+        new Error('Could not read PAR endpoint from authWellKnownEndpoints')
+      );
     });
 
     it('should call data service with correct params', async () => {
@@ -162,20 +158,17 @@ describe('ParService', () => {
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
 
-      try {
-        await firstValueFrom(service.postParRequest({ configId: 'configId1' }));
-        expect.fail('expected an error');
-      } catch (err: any) {
-        expect(err.message).toBe(
-          'There was an error on ParService postParRequest'
-        );
-        expect(loggerSpy).toHaveBeenCalledTimes(1);
-        expect(loggerSpy).toHaveBeenCalledWith(
-          { configId: 'configId1' },
-          'There was an error on ParService postParRequest',
-          expect.any(Error)
-        );
-      }
+      await expect(
+        firstValueFrom(service.postParRequest({ configId: 'configId1' }))
+      ).rejects.toThrow(
+        new Error('There was an error on ParService postParRequest')
+      );
+      expect(loggerSpy).toHaveBeenCalledTimes(1);
+      expect(loggerSpy).toHaveBeenCalledWith(
+        { configId: 'configId1' },
+        'There was an error on ParService postParRequest',
+        expect.any(Error)
+      );
     });
 
     it('should retry once', async () => {

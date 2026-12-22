@@ -5,7 +5,7 @@ import { mockProvider } from '../../../test/auto-mock';
 import { LoggerService } from '../../logging/services/logger.service';
 import { TokenHelperService } from './token-helper.service';
 
-describe('Token Helper Service', () => {
+describe('TokenHelperService', () => {
   let tokenHelperService: TokenHelperService;
 
   beforeEach(() => {
@@ -131,27 +131,27 @@ describe('Token Helper Service', () => {
       expect(result).toEqual({});
     });
 
-    it('should return payload if token is correct, encode is true 1', () => {
+    it('should return the raw payload of a token with plain parts when encode is true', () => {
       const token = 'abc.def.ghi';
       const expected = 'def';
       const result = tokenHelperService.getPayloadFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true 2', () => {
+    it('should return the raw payload without decoding it when encode is true', () => {
       const token = 'abc.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.ghi';
       const expected = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const result = tokenHelperService.getPayloadFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true 4', () => {
+    it('should return the raw payload when the other parts are padded and encode is true', () => {
       const token =
         'SGVsbG8gV29ybGQgMTIzIQ==.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.SGVsbG8gV29ybGQgMTIzIQ==';
       const expected = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
@@ -159,20 +159,20 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false 1', () => {
+    it('should return the decoded payload when encode is false', () => {
       const token = 'abc.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.ghi';
       const expected = JSON.parse('{ "text" : "Hello World 123!"}');
       const result = tokenHelperService.getPayloadFromToken(token, false, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false 2', () => {
+    it('should return the decoded payload when the other parts are padded and encode is false', () => {
       const token =
         'SGVsbG8gV29ybGQgMTIzIQ==.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.SGVsbG8gV29ybGQgMTIzIQ==';
       const expected = JSON.parse(`{ "text" : "Hello World 123!"}`);
@@ -180,10 +180,10 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false 3', () => {
+    it('should return the decoded payload when it contains non-ASCII characters and encode is false', () => {
       const token =
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSm9obiBEw7PDqyJ9.wMn-1oLWnxKJolMGb7YKnlwjqusWf4xnnjABgFaDkI4';
       const jsonString = `{ "name" : "John D\xF3\xEB" }`;
@@ -192,10 +192,10 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false 4', () => {
+    it('should return the decoded payload when it contains base64url characters and encode is false', () => {
       const token =
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
         '.eyJzdWIiOiIxIiwibmFtZSI6IkpvaG4gRF83NDc377-977-9MDEiLCJhZG1pbiI6dHJ1ZSwiaWF0IjoxNTE2MjI0MjQyfQ' +
@@ -319,37 +319,37 @@ describe('Token Helper Service', () => {
       expect(result).toEqual({});
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw header of a token with plain parts when encode is true', () => {
       const token = 'abc.def.ghi';
       const expected = 'abc';
       const result = tokenHelperService.getHeaderFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw header without decoding it when encode is true', () => {
       const token = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.def.ghi';
       const expected = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const result = tokenHelperService.getHeaderFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false', () => {
+    it('should return the decoded header when encode is false', () => {
       const token = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.def.ghi';
       const expected = JSON.parse(`{ "text" : "Hello World 123!"}`);
       const result = tokenHelperService.getHeaderFromToken(token, false, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false', () => {
+    it('should return the decoded header when the other parts are padded and encode is false', () => {
       const token =
         'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.SGVsbG8gV29ybGQgMTIzIQ==.SGVsbG8gV29ybGQgMTIzIQ==';
       const expected = JSON.parse(`{ "text" : "Hello World 123!"}`);
@@ -357,20 +357,20 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw header independent of the payload when encode is true', () => {
       const token = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.abc.ghi';
       const expected = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const result = tokenHelperService.getHeaderFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw header when the other parts are padded and encode is true', () => {
       const token =
         'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.SGVsbG8gV29ybGQgMTIzIQ==.SGVsbG8gV29ybGQgMTIzIQ==';
       const expected = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
@@ -378,10 +378,10 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false', () => {
+    it('should return the decoded header when the header itself is padded and encode is false', () => {
       const token =
         'eyJ0ZXh0IjogIkhlbGxvIFdvcmxkIDEyMyEifQ=.SGVsbG8gV29ybGQgMTIzIQ==.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const expected = JSON.parse(`{"text": "Hello World 123!"}`);
@@ -389,7 +389,7 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
   });
 
@@ -458,37 +458,37 @@ describe('Token Helper Service', () => {
       expect(result).toEqual({});
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw signature of a token with plain parts when encode is true', () => {
       const token = 'abc.def.ghi';
       const expected = 'ghi';
       const result = tokenHelperService.getSignatureFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw signature without decoding it when encode is true', () => {
       const token = 'def.ghi.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const expected = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const result = tokenHelperService.getSignatureFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false', () => {
+    it('should return the decoded signature when encode is false', () => {
       const token = 'def.ghi.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const expected = JSON.parse(`{ "text" : "Hello World 123!"}`);
       const result = tokenHelperService.getSignatureFromToken(token, false, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is false', () => {
+    it('should return the decoded signature when the other parts are padded and encode is false', () => {
       const token =
         'SGVsbG8gV29ybGQgMTIzIQ==.SGVsbG8gV29ybGQgMTIzIQ==.eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9';
       const expected = JSON.parse(`{ "text" : "Hello World 123!"}`);
@@ -496,20 +496,20 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw signature independent of the header when encode is true', () => {
       const token = 'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.abc.ghi';
       const expected = 'ghi';
       const result = tokenHelperService.getSignatureFromToken(token, true, {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
 
-    it('should return payload if token is correct, encode is true', () => {
+    it('should return the raw signature when the signature itself is padded and encode is true', () => {
       const token =
         'eyAidGV4dCIgOiAiSGVsbG8gV29ybGQgMTIzISJ9.SGVsbG8gV29ybGQgMTIzIQ==.SGVsbG8gV29ybGQgMTIzIQ==';
       const expected = 'SGVsbG8gV29ybGQgMTIzIQ==';
@@ -517,12 +517,12 @@ describe('Token Helper Service', () => {
         configId: 'configId1',
       });
 
-      expect(expected).toEqual(result);
+      expect(result).toEqual(expected);
     });
   });
 });
 
-describe('Token Helper Service without defaultView', () => {
+describe('TokenHelperService without defaultView', () => {
   let tokenHelperService: TokenHelperService;
 
   beforeEach(() => {

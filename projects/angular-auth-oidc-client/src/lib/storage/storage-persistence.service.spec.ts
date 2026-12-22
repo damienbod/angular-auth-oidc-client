@@ -4,7 +4,7 @@ import { mockProvider } from '../../test/auto-mock';
 import { BrowserStorageService } from './browser-storage.service';
 import { StoragePersistenceService } from './storage-persistence.service';
 
-describe('Storage Persistence Service', () => {
+describe('StoragePersistenceService', () => {
   let service: StoragePersistenceService;
   let securityStorage: BrowserStorageService;
 
@@ -278,7 +278,7 @@ describe('Storage Persistence Service', () => {
       expect(spy).toHaveBeenCalledWith('reusable_refresh_token', config);
     });
 
-    it('should read from oidcSecurityStorage with the correct key on get and return null', () => {
+    it('should read from oidcSecurityStorage with the correct key and return undefined when the result has no refresh token', () => {
       const returnValue = { authnResult: { NO_refresh_token: 'someValue' } };
       const spy = vi
         .spyOn(securityStorage, 'read')
@@ -291,7 +291,7 @@ describe('Storage Persistence Service', () => {
       expect(spy).toHaveBeenCalledWith('authnResult', config);
     });
 
-    it('should read from oidcSecurityStorage with the correct key on get and return null', () => {
+    it('should read from oidcSecurityStorage with the correct key and return undefined when storage is empty', () => {
       const spy = vi.spyOn(securityStorage, 'read').mockReturnValue(null);
       const config = { configId: 'configId1' };
       const result = service.getRefreshToken(config);

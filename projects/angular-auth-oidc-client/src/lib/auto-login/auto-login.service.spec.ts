@@ -6,7 +6,7 @@ import { mockProvider } from '../../test/auto-mock';
 import { StoragePersistenceService } from '../storage/storage-persistence.service';
 import { AutoLoginService } from './auto-login.service';
 
-describe('AutoLoginService ', () => {
+describe('AutoLoginService', () => {
   let autoLoginService: AutoLoginService;
   let storagePersistenceService: StoragePersistenceService;
   let router: Router;
