@@ -19,6 +19,21 @@ describe('StoragePersistenceService', () => {
     securityStorage = TestBed.inject(BrowserStorageService);
   });
 
+  function arrangeStored(
+    initial: Record<string, unknown>
+  ): () => Record<string, unknown> {
+    let stored = initial;
+
+    vi.spyOn(securityStorage, 'read').mockImplementation(() => ({ ...stored }));
+    vi.spyOn(securityStorage, 'write').mockImplementation((value) => {
+      stored = value;
+
+      return true;
+    });
+
+    return () => stored;
+  }
+
   it('should create', () => {
     expect(service).toBeTruthy();
   });
@@ -104,61 +119,55 @@ describe('StoragePersistenceService', () => {
   });
 
   describe('resetStorageFlowData', () => {
-    it('should reset the correct values', () => {
+    it('should remove only the keys it is responsible for', () => {
+      // Arrange
       const config = { configId: 'configId1' };
-      const spy = vi.spyOn(service, 'remove').mockReturnValue(undefined);
+      const getStored = arrangeStored({
+        session_state: 'any',
+        storageSilentRenewRunning: 'any',
+        storageCodeFlowInProgress: 'any',
+        codeVerifier: 'any',
+        userData: 'any',
+        storageCustomParamsAuthRequest: 'any',
+        access_token_expires_at: 'any',
+        storageCustomParamsRefresh: 'any',
+        storageCustomParamsEndSession: 'any',
+        reusable_refresh_token: 'any',
+        authzData: 'any',
+        authnResult: 'any',
+      });
 
+      // Act
       service.resetStorageFlowData(config);
 
-      expect(spy).toHaveBeenCalledTimes(10);
-      expect(vi.mocked(spy).mock.calls[0]).toEqual(['session_state', config]);
-      expect(vi.mocked(spy).mock.calls[1]).toEqual([
-        'storageSilentRenewRunning',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[2]).toEqual([
-        'storageCodeFlowInProgress',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[3]).toEqual(['codeVerifier', config]);
-      expect(vi.mocked(spy).mock.calls[4]).toEqual(['userData', config]);
-      expect(vi.mocked(spy).mock.calls[5]).toEqual([
-        'storageCustomParamsAuthRequest',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[6]).toEqual([
-        'access_token_expires_at',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[7]).toEqual([
-        'storageCustomParamsRefresh',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[8]).toEqual([
-        'storageCustomParamsEndSession',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[9]).toEqual([
-        'reusable_refresh_token',
-        config,
-      ]);
+      // Assert
+      expect(getStored()).toEqual({
+        authzData: 'any',
+        authnResult: 'any',
+      });
     });
   });
 
   describe('resetAuthStateInStorage', () => {
-    it('should reset the correct values', () => {
+    it('should remove only the keys it is responsible for', () => {
+      // Arrange
       const config = { configId: 'configId1' };
-      const spy = vi.spyOn(service, 'remove').mockReturnValue(undefined);
+      const getStored = arrangeStored({
+        authzData: 'any',
+        reusable_refresh_token: 'any',
+        authnResult: 'any',
+        userData: 'any',
+        session_state: 'any',
+      });
 
+      // Act
       service.resetAuthStateInStorage(config);
 
-      expect(spy).toHaveBeenCalledTimes(3);
-      expect(vi.mocked(spy).mock.calls[0]).toEqual(['authzData', config]);
-      expect(vi.mocked(spy).mock.calls[1]).toEqual([
-        'reusable_refresh_token',
-        config,
-      ]);
-      expect(vi.mocked(spy).mock.calls[2]).toEqual(['authnResult', config]);
+      // Assert
+      expect(getStored()).toEqual({
+        userData: 'any',
+        session_state: 'any',
+      });
     });
   });
 
