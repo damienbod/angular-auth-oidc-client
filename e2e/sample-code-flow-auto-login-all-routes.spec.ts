@@ -42,6 +42,23 @@ test('should return to a deep linked route after login', async ({ page }) => {
   await expect(page).toHaveURL(/\/customers\/details$/);
 });
 
+test('should go back to the previous page instead of the login callback', async ({
+  page,
+}) => {
+  // Arrange
+  await page.goto('/unauthorized');
+  await page
+    .getByRole('link', { name: 'Code Flow Auto Login All Routes' })
+    .click();
+  await expectAuthenticatedHome(page);
+
+  // Act
+  await page.goBack();
+
+  // Assert
+  await expect(page).toHaveURL(/\/unauthorized$/);
+});
+
 test('should stay authenticated across reloads and guarded routes', async ({
   page,
 }) => {

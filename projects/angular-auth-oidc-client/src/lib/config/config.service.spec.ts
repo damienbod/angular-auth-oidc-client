@@ -94,6 +94,32 @@ describe('ConfigurationService', () => {
   });
 
   describe('getOpenIDConfiguration', () => {
+    it('should use the first registered config when IDs are numeric strings', async () => {
+      // Arrange
+      const sharedConfig = {
+        authority: 'https://idp.example',
+        redirectUrl: 'https://app.example/callback',
+      };
+
+      vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
+        of([
+          { ...sharedConfig, configId: '20', clientId: 'first-client' },
+          { ...sharedConfig, configId: '3', clientId: 'second-client' },
+        ])
+      );
+      await firstValueFrom(configService.getOpenIDConfigurations());
+
+      // Act
+      const defaultConfig = await firstValueFrom(
+        configService.getOpenIDConfiguration()
+      );
+      const allConfigs = configService.getAllConfigurations();
+
+      // Assert
+      expect(defaultConfig?.configId).toBe('20');
+      expect(allConfigs.map(({ configId }) => configId)).toEqual(['20', '3']);
+    });
+
     it(`should not call loadConfigs if the config is already saved`, async () => {
       await storeConfigs([
         { configId: 'configId1' },
@@ -279,6 +305,35 @@ describe('ConfigurationService', () => {
 
       expect(result.currentConfig).toBeTruthy();
       expect(result.currentConfig?.configId).toBeTruthy();
+    });
+
+    it('should keep generated IDs distinct from explicitly configured IDs', async () => {
+      // Arrange
+      const configs: OpenIdConfiguration[] = [
+        { clientId: 'first-client' },
+        { clientId: 'second-client', configId: '0-first-client' },
+        { clientId: 'third-client', configId: '0-first-client-1' },
+      ];
+
+      // Act
+      await storeConfigs(configs);
+      const registeredConfigs = configService.getAllConfigurations();
+      const explicitConfig = await firstValueFrom(
+        configService.getOpenIDConfiguration('0-first-client')
+      );
+
+      // Assert
+      expect(registeredConfigs).toHaveLength(3);
+      expect(registeredConfigs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ clientId: 'first-client' }),
+          expect.objectContaining({
+            clientId: 'third-client',
+            configId: '0-first-client-1',
+          }),
+        ])
+      );
+      expect(explicitConfig?.clientId).toBe('second-client');
     });
 
     it(`should return empty array if config is not valid`, async () => {

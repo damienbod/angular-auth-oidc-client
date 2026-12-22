@@ -291,7 +291,7 @@ The id_token signature is validated with the keys from the `jwks_uri` using WebC
 - Type: `string`
 - Required: `false`
 
-In multi-configuration use-cases, each configuration must be assigned a unique `configId`. By default, the library will generate and assign a unique `configId` to each provided configuration. You can override the library's default `configId` generation by providing a unique `configId` for each configuration entry. The generated `configId` has the format `${index}-${clientId}`, for example `0-my-client`.
+In multi-configuration use-cases, each configuration must be assigned a unique `configId`. By default, the library will generate and assign a unique `configId` to each provided configuration. You can override the library's default `configId` generation by providing a unique `configId` for each configuration entry. The generated `configId` has the format `${index}-${clientId}`, for example `0-my-client`. If an explicitly configured ID already uses that value, a numeric suffix is appended to make the generated ID unique.
 
 ### `authority`
 
@@ -531,7 +531,7 @@ Default = _false_
 - Type: `boolean`
 - Required: `false`
 
-If this is active, the history is not cleaned up during an authorize callback. This can be used when the application needs to preserve the history. <br/>
+If this is active, the library does not strip the query string or fragment from the authorize callback URL. If auto-login subsequently navigates to a saved route, it still replaces the callback entry so the browser's Back button does not return to the callback. <br/>
 Default = _false_
 
 ### `maxIdTokenIatOffsetAllowedInSeconds`
