@@ -94,6 +94,32 @@ describe('Configuration Service', () => {
   });
 
   describe('getOpenIDConfiguration', () => {
+    it('should use the first registered config when IDs are numeric strings', async () => {
+      // Arrange
+      const sharedConfig = {
+        authority: 'https://idp.example',
+        redirectUrl: 'https://app.example/callback',
+      };
+
+      vi.spyOn(stsConfigLoader, 'loadConfigs').mockReturnValue(
+        of([
+          { ...sharedConfig, configId: '20', clientId: 'first-client' },
+          { ...sharedConfig, configId: '3', clientId: 'second-client' },
+        ])
+      );
+      await firstValueFrom(configService.getOpenIDConfigurations());
+
+      // Act
+      const defaultConfig = await firstValueFrom(
+        configService.getOpenIDConfiguration()
+      );
+      const allConfigs = configService.getAllConfigurations();
+
+      // Assert
+      expect(defaultConfig?.configId).toBe('20');
+      expect(allConfigs.map(({ configId }) => configId)).toEqual(['20', '3']);
+    });
+
     it(`should not call loadConfigs if the config is already saved`, async () => {
       await storeConfigs([
         { configId: 'configId1' },
