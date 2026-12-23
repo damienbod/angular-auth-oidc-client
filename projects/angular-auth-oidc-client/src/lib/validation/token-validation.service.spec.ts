@@ -706,6 +706,58 @@ describe('TokenValidationService', () => {
 
       it.each([
         {
+          description: 'several signing keys share the kid of the token',
+          header: { alg: 'RS256', kid: 'boop' },
+          keyAlgs: ['RS512', 'PS256', 'RS256', 'RS384'],
+        },
+        {
+          description: 'several signing keys match and no kid is given',
+          header: { alg: 'RS256' },
+          keyAlgs: ['RS512', 'PS256', 'RS256', 'RS384'],
+        },
+        {
+          description: 'the only matching key has no alg',
+          header: { alg: 'RS256', kid: 'boop' },
+          keyAlgs: [undefined],
+        },
+        {
+          description: 'a key without alg follows one with another alg',
+          header: { alg: 'RS256', kid: 'boop' },
+          keyAlgs: ['RS512', undefined],
+        },
+      ])(
+        'should use a key that fits the alg of the token when $description',
+        async ({ header, keyAlgs }) => {
+          // Arrange
+          const keys = keyAlgs.map((alg) => ({
+            kty: 'RSA',
+            n: rs256KeyModulus,
+            e: 'AQAB',
+            kid: 'boop',
+            use: 'sig',
+            ...(alg && { alg }),
+          }));
+
+          vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue(
+            header
+          );
+
+          // Act
+          const result = await firstValueFrom(
+            tokenValidationService.validateSignatureIdToken(
+              rs256IdToken,
+              { keys },
+              { configId: 'configId1' }
+            )
+          );
+
+          // Assert
+          expect(result).toBe(true);
+        }
+      );
+
+      it.each([
+        {
           description: 'no key matches the kid',
           header: { alg: 'RS256', kid: 'unknown-kid' },
           keys: [keyWithoutUse],

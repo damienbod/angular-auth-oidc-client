@@ -479,7 +479,9 @@ export class TokenValidationService {
           : this.jwkExtractor.extractJwk(keys, { kty, crv });
       }
 
-      key = foundKeys[0];
+      // WebCrypto rejects a key whose (optional) alg differs from the token's alg,
+      // so skip those when several keys match, e.g. one kid published once per alg
+      key = foundKeys.find((k) => !k.alg || k.alg === alg) ?? foundKeys[0];
     } catch (e: any) {
       this.loggerService.logError(configuration, e);
 
