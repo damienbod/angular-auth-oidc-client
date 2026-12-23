@@ -756,6 +756,33 @@ describe('TokenValidationService', () => {
         }
       );
 
+      it('should prefer the key with the alg of the token over an earlier key without alg', async () => {
+        // Arrange
+        const keyWithoutAlg = {
+          kty: 'RSA',
+          n: rs256KeyModulus.replace('u1SU1', 'v1SU1'),
+          e: 'AQAB',
+          use: 'sig',
+        };
+        const keyWithAlg = { ...keyWithoutUse, use: 'sig' };
+
+        vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue({
+          alg: 'RS256',
+        });
+
+        // Act
+        const result = await firstValueFrom(
+          tokenValidationService.validateSignatureIdToken(
+            rs256IdToken,
+            { keys: [keyWithoutAlg, keyWithAlg] },
+            { configId: 'configId1' }
+          )
+        );
+
+        // Assert
+        expect(result).toBe(true);
+      });
+
       it.each([
         {
           description: 'no key matches the kid',
