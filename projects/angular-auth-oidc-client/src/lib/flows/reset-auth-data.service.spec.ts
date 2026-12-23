@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { mockProvider } from '../../test/auto-mock';
 import { AuthStateService } from '../auth-state/auth-state.service';
+import { DPoPService } from '../dpop/dpop.service';
 import { LoggerService } from '../logging/services/logger.service';
 import { UserService } from '../user-data/user.service';
 import { FlowsDataService } from './flows-data.service';
@@ -12,6 +13,7 @@ describe('ResetAuthDataService', () => {
   let userService: UserService;
   let flowsDataService: FlowsDataService;
   let authStateService: AuthStateService;
+  let dpopService: DPoPService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -21,6 +23,7 @@ describe('ResetAuthDataService', () => {
         mockProvider(FlowsDataService),
         mockProvider(UserService),
         mockProvider(LoggerService),
+        mockProvider(DPoPService),
       ],
     });
   });
@@ -30,6 +33,7 @@ describe('ResetAuthDataService', () => {
     userService = TestBed.inject(UserService);
     flowsDataService = TestBed.inject(FlowsDataService);
     authStateService = TestBed.inject(AuthStateService);
+    dpopService = TestBed.inject(DPoPService);
   });
 
   it('should create', () => {
@@ -89,6 +93,15 @@ describe('ResetAuthDataService', () => {
 
       expect(resetStorageFlowDataSpy).toHaveBeenCalled();
       expect(setUnauthorizedAndFireEventSpy).toHaveBeenCalled();
+    });
+
+    it('should delete the DPoP key, the tokens bound to it are gone', () => {
+      const deleteKeySpy = vi.spyOn(dpopService, 'deleteKey');
+      const allConfigs = [{ configId: 'configId1' }];
+
+      service.resetAuthorizationData(allConfigs[0], allConfigs);
+
+      expect(deleteKeySpy).toHaveBeenCalledExactlyOnceWith(allConfigs[0]);
     });
   });
 });

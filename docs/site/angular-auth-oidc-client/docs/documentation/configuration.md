@@ -685,3 +685,11 @@ Default = _false_
 
 By default, the popup login closes and cleans up the popup when it receives a `message` event whose data is not a string. Set this to `true` to ignore such messages and keep the popup open. <br/>
 Default = _false_
+
+### `useDPoP`
+
+- Type: `boolean`
+- Required: `false`
+
+Uses [DPoP (RFC 9449)](https://www.rfc-editor.org/rfc/rfc9449) with the code flow: the tokens are bound to a key pair that the browser creates, and whose private key cannot be read. See [DPoP](./dpop.md). <br/>
+Default = _false_

@@ -11,9 +11,11 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { mockProvider } from '../../test/auto-mock';
 import { AuthStateService } from '../auth-state/auth-state.service';
 import { ConfigurationService } from '../config/config.service';
+import { DPoPService } from '../dpop/dpop.service';
 import { LoggerService } from '../logging/services/logger.service';
 import { AuthInterceptor, authInterceptor } from './auth.interceptor';
 import { ClosestMatchingRouteService } from './closest-matching-route.service';
@@ -86,6 +88,62 @@ describe('AuthHttpInterceptor', () => {
   });
 
   function runTests(): void {
+    it('should send a DPoP-bound token with a proof, and send again with the nonce the server asks for', () => {
+      const actionUrl = `https://jsonplaceholder.typicode.com/`;
+      const dpopService = TestBed.inject(DPoPService);
+      let proofs = 0;
+      let response: unknown;
+
+      vi.spyOn(configurationService, 'getAllConfigurations').mockReturnValue([
+        { secureRoutes: [actionUrl], configId: 'configId1', useDPoP: true },
+      ]);
+      vi.spyOn(authStateService, 'getAccessToken').mockReturnValue(
+        'thisIsAToken'
+      );
+      vi.spyOn(configurationService, 'hasAtLeastOneConfig').mockReturnValue(
+        true
+      );
+      vi.spyOn(dpopService, 'isAccessTokenBound').mockReturnValue(true);
+      const getHeadersSpy = vi
+        .spyOn(dpopService, 'getAuthorizationHeaders')
+        .mockImplementation(() =>
+          of({ Authorization: 'DPoP thisIsAToken', DPoP: `proof-${++proofs}` })
+        );
+
+      httpClient.get(actionUrl).subscribe((data) => {
+        response = data;
+      });
+
+      const first = httpTestingController.expectOne(actionUrl);
+
+      expect(first.request.headers.get('Authorization')).toBe(
+        'DPoP thisIsAToken'
+      );
+      expect(first.request.headers.get('DPoP')).toBe('proof-1');
+      first.flush(null, {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {
+          'WWW-Authenticate': 'DPoP error="use_dpop_nonce"',
+          'DPoP-Nonce': 'nonce-1',
+        },
+      });
+
+      const second = httpTestingController.expectOne(actionUrl);
+
+      expect(second.request.headers.get('DPoP')).toBe('proof-2');
+      second.flush('something');
+
+      expect(response).toBe('something');
+      expect(getHeadersSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ configId: 'configId1' }),
+        'GET',
+        actionUrl,
+        'thisIsAToken'
+      );
+      httpTestingController.verify();
+    });
+
     it('should add an Authorization header when route matches and token is present', () => {
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       let response: unknown;
