@@ -295,7 +295,8 @@ export class UrlService {
   createBodyForCodeFlowCodeRequest(
     code: string,
     configuration: OpenIdConfiguration,
-    customTokenParams?: { [p: string]: string | number | boolean }
+    customTokenParams?: { [p: string]: string | number | boolean },
+    isRenewProcess = false
   ): string | null {
     const clientId = this.getClientId(configuration);
 
@@ -332,8 +333,10 @@ export class UrlService {
 
     const silentRenewUrl = this.getSilentRenewUrl(configuration);
 
+    // The running flag can already be reset or expired when the code arrives
     if (
-      this.flowsDataService.isSilentRenewRunning(configuration) &&
+      (isRenewProcess ||
+        this.flowsDataService.isSilentRenewRunning(configuration)) &&
       silentRenewUrl
     ) {
       params = params.set('redirect_uri', silentRenewUrl);

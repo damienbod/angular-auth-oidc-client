@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import {
+  defer,
   forkJoin,
   Observable,
   of,
@@ -249,51 +250,57 @@ export class RefreshSessionService {
     extraCustomParams?: { [key: string]: string | number | boolean },
     ignoreRunningSilentRenew = false
   ): Observable<boolean | CallbackContext | null> {
-    const isSilentRenewRunning =
-      this.flowsDataService.isSilentRenewRunning(config);
+    // Deferred, so that a retry checks and sets the running flag again
+    return defer(() => {
+      const isSilentRenewRunning =
+        this.flowsDataService.isSilentRenewRunning(config);
 
-    this.loggerService.logDebug(
-      config,
-      `Checking: silentRenewRunning: ${isSilentRenewRunning}`
-    );
-    const shouldBeExecuted = ignoreRunningSilentRenew || !isSilentRenewRunning;
+      this.loggerService.logDebug(
+        config,
+        `Checking: silentRenewRunning: ${isSilentRenewRunning}`
+      );
+      const shouldBeExecuted =
+        ignoreRunningSilentRenew || !isSilentRenewRunning;
 
-    if (!shouldBeExecuted) {
-      return of(null);
-    }
+      if (!shouldBeExecuted) {
+        return of(null);
+      }
 
-    this.flowsDataService.setSilentRenewRunning(config);
-    this.publicEventsService.fireEvent(EventTypes.SilentRenewStarted);
+      this.flowsDataService.setSilentRenewRunning(config);
+      this.publicEventsService.fireEvent(EventTypes.SilentRenewStarted);
 
-    return this.authWellKnownService
-      .queryAndStoreAuthWellKnownEndPoints(config)
-      .pipe(
-        switchMap(() => {
-          if (this.flowHelper.isCurrentFlowCodeFlowWithRefreshTokens(config)) {
-            // Refresh Session using Refresh tokens
-            return this.refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
+      return this.authWellKnownService
+        .queryAndStoreAuthWellKnownEndPoints(config)
+        .pipe(
+          switchMap(() => {
+            if (
+              this.flowHelper.isCurrentFlowCodeFlowWithRefreshTokens(config)
+            ) {
+              // Refresh Session using Refresh tokens
+              return this.refreshSessionRefreshTokenService.refreshSessionWithRefreshTokens(
+                config,
+                allConfigs,
+                extraCustomParams
+              );
+            }
+
+            return this.refreshSessionIframeService.refreshSessionWithIframe(
               config,
               allConfigs,
               extraCustomParams
             );
-          }
+          }),
+          catchError((error) => {
+            this.publicEventsService.fireEvent(
+              EventTypes.SilentRenewFailed,
+              error
+            );
+            this.flowsDataService.resetSilentRenewRunning(config);
 
-          return this.refreshSessionIframeService.refreshSessionWithIframe(
-            config,
-            allConfigs,
-            extraCustomParams
-          );
-        }),
-        catchError((error) => {
-          this.publicEventsService.fireEvent(
-            EventTypes.SilentRenewFailed,
-            error
-          );
-          this.flowsDataService.resetSilentRenewRunning(config);
-
-          return throwError(() => error);
-        })
-      );
+            return throwError(() => error);
+          })
+        );
+    });
   }
 
   private waitForRunningRefreshSessionIfRequired(

@@ -98,7 +98,8 @@ export class CodeFlowCallbackHandlerService {
     const bodyForCodeFlow = this.urlService.createBodyForCodeFlowCodeRequest(
       callbackContext.code,
       config,
-      config?.customParamsCodeRequest
+      config?.customParamsCodeRequest,
+      callbackContext.isRenewProcess
     );
 
     return this.dataService
