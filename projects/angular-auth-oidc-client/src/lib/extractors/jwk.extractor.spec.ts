@@ -240,5 +240,19 @@ describe('JwkExtractor', () => {
       // Assert
       expect(extracted).toEqual([ed25519Key]);
     });
+
+    it('should return only the keys matching the combination of spec.kty and spec.alg', () => {
+      // Arrange
+      const mlDsa44Key = { kty: 'AKP', alg: 'ML-DSA-44', use: 'sig' };
+      const mlDsa65Key = { kty: 'AKP', alg: 'ML-DSA-65', use: 'sig' };
+      // Act
+      const extracted = service.extractJwk([mlDsa44Key, mlDsa65Key], {
+        kty: 'AKP',
+        alg: 'ML-DSA-65',
+      });
+
+      // Assert
+      expect(extracted).toEqual([mlDsa65Key]);
+    });
   });
 });
