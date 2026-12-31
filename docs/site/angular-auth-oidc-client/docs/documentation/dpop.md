@@ -42,7 +42,7 @@ DPoP needs the code flow: the tokens of the implicit flow come from the authoriz
 
 ## Server
 
-The Security Token Service must support DPoP for the client, as must the resource servers that receive the tokens. A resource server that does not know DPoP takes a DPoP-bound token, sent with the `Bearer` scheme, as a bearer token.
+The Security Token Service must support DPoP for the client, as must every resource server in `secureRoutes`. Once the Security Token Service binds the tokens (`token_type` `DPoP`), the library sends them only with the `DPoP` scheme and a proof, never with the `Bearer` scheme, so a resource server that does not support DPoP rejects the requests.
 
 The browser can only read the response headers that CORS exposes: when the Security Token Service or a resource server is on another origin, it must expose the `DPoP-Nonce` header (and `WWW-Authenticate` for the resource servers), with `Access-Control-Expose-Headers`, for the nonces to work.
 
