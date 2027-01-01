@@ -17,6 +17,7 @@ import { OpenIdConfiguration } from '../config/openid-configuration';
 import { LoggerService } from '../logging/services/logger.service';
 import { StoragePersistenceService } from '../storage/storage-persistence.service';
 import { CryptoService } from '../utils/crypto/crypto.service';
+import { DPoPKeyReadError } from './dpop-key-read-error';
 import { DPoPKeyStoreService } from './dpop-key-store.service';
 import { DPoPService } from './dpop.service';
 
@@ -345,8 +346,27 @@ describe('DPoPService', () => {
       vi.spyOn(keyStore, 'get').mockRejectedValueOnce(new Error('read'));
 
       // Act & Assert
-      await expect(getThumbprint(config, reloaded)).rejects.toThrow('read');
+      await expect(getThumbprint(config, reloaded)).rejects.toBeInstanceOf(
+        DPoPKeyReadError
+      );
       expect(await getThumbprint(config, reloaded)).toBe(thumbprint);
+    });
+
+    it('should not use a key other than the stored one when getting it fails after storing', async () => {
+      // Arrange
+      const keyStore = TestBed.inject(DPoPKeyStoreService);
+
+      storage.set('dpopKeyId', 'id1');
+      const otherTab = await getThumbprint(config, openTab());
+
+      vi.spyOn(keyStore, 'get').mockResolvedValueOnce(undefined);
+      vi.spyOn(keyStore, 'isPersistent').mockRejectedValueOnce(
+        new Error('failed')
+      );
+
+      // Act & Assert
+      await expect(getProof('/a')).rejects.toThrow('failed');
+      expect(await getThumbprint()).toBe(otherTab);
     });
 
     it('should keep one key per configuration', async () => {
@@ -475,6 +495,57 @@ describe('DPoPService', () => {
       const second = await readProof(postSpy.mock.calls[1][3]);
 
       expect(second.payload.nonce).toBe('next-nonce');
+    });
+
+    it('should keep the nonce of the error of the second request', async () => {
+      // Arrange
+      const postSpy = vi
+        .spyOn(dataService, 'postForResponse')
+        .mockReturnValueOnce(throwError(() => nonceError(400, 'n1')))
+        .mockReturnValueOnce(throwError(() => nonceError(400, 'n2')))
+        .mockReturnValueOnce(tokenResponse());
+
+      await firstValueFrom(post()).catch(() => undefined);
+
+      // Act
+      await firstValueFrom(post());
+
+      // Assert
+      const next = await readProof(postSpy.mock.calls[2][3]);
+
+      expect(next.payload.nonce).toBe('n2');
+    });
+
+    it('should mark the stored key as used', async () => {
+      // Arrange
+      const setSpy = vi.spyOn(TestBed.inject(DPoPKeyStoreService), 'set');
+
+      vi.spyOn(dataService, 'postForResponse').mockReturnValue(tokenResponse());
+
+      // Act
+      await firstValueFrom(post());
+
+      // Assert
+      await vi.waitFor(() => expect(setSpy).toHaveBeenCalledTimes(1));
+    });
+
+    it('should not replace the key of another tab with a key that could not be stored', async () => {
+      // Arrange
+      const keyStore = TestBed.inject(DPoPKeyStoreService);
+
+      storage.set('dpopKeyId', 'id1');
+      const otherTab = await getThumbprint(config, openTab());
+
+      vi.spyOn(keyStore, 'get').mockResolvedValueOnce(undefined);
+      vi.spyOn(keyStore, 'getOrAdd').mockRejectedValueOnce(new Error('quota'));
+      vi.spyOn(dataService, 'postForResponse').mockReturnValue(tokenResponse());
+
+      // Act
+      await firstValueFrom(post());
+      await new Promise((resolve) => setTimeout(resolve));
+
+      // Assert
+      expect(await getThumbprint(config, openTab())).toBe(otherTab);
     });
 
     it('should send the request again only once', async () => {
@@ -697,6 +768,23 @@ describe('DPoPService', () => {
       );
 
       // Assert
+      expect(await getNextNonce(url)).toBe('n2');
+    });
+
+    it('should keep the nonce of the error of the second request', async () => {
+      // Arrange
+      const send = createSend(
+        throwError(() => nonceError(401, 'n1')),
+        throwError(() => nonceError(401, 'n2'))
+      );
+
+      // Act
+      await firstValueFrom(
+        service.sendToResource(config, 'GET', url, send, 'token')
+      ).catch(() => undefined);
+
+      // Assert
+      expect(send).toHaveBeenCalledTimes(2);
       expect(await getNextNonce(url)).toBe('n2');
     });
 

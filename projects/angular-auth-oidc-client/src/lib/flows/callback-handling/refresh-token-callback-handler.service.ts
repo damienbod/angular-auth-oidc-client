@@ -3,6 +3,7 @@ import { Observable, of, throwError, timer } from 'rxjs';
 import { catchError, mergeMap, retryWhen, switchMap } from 'rxjs/operators';
 import { formUrlEncodedHeaders } from '../../api/data.service';
 import { OpenIdConfiguration } from '../../config/openid-configuration';
+import { DPoPKeyReadError } from '../../dpop/dpop-key-read-error';
 import { DPoPService } from '../../dpop/dpop.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
@@ -85,6 +86,11 @@ export class RefreshTokenCallbackHandlerService {
           this.loggerService.logWarning(config, errorMessage, error);
 
           return timer((refreshTokenRetryInSeconds ?? 0) * 1000);
+        }
+
+        // the key the refresh token is bound to may still be there: failing here would end the session and delete it
+        if (error instanceof DPoPKeyReadError) {
+          return timer((config.refreshTokenRetryInSeconds ?? 0) * 1000);
         }
 
         return throwError(() => error);

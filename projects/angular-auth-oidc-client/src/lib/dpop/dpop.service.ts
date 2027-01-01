@@ -13,7 +13,8 @@ import { OpenIdConfiguration } from '../config/openid-configuration';
 import { LoggerService } from '../logging/services/logger.service';
 import { StoragePersistenceService } from '../storage/storage-persistence.service';
 import { CryptoService } from '../utils/crypto/crypto.service';
-import { DPoPKeyStoreService } from './dpop-key-store.service';
+import { DPoPKeyReadError } from './dpop-key-read-error';
+import { DPoPKeyRecord, DPoPKeyStoreService } from './dpop-key-store.service';
 
 export const DPOP_TOKEN_TYPE = 'DPoP';
 export const DPOP_PROOF_HEADER = 'DPoP';
@@ -157,7 +158,14 @@ export class DPoPService {
             headers.set(DPOP_PROOF_HEADER, proof)
           )
         ),
-        tap((response) => this.rememberNonce(nonceKey, response)),
+        tap({
+          next: (response) => this.rememberNonce(nonceKey, response),
+          error: (error: unknown) => {
+            if (error instanceof HttpErrorResponse) {
+              this.rememberNonce(nonceKey, error);
+            }
+          },
+        }),
         map((response) => response.body as T)
       );
 
@@ -237,6 +245,12 @@ export class DPoPService {
       return attempt();
     }
 
+    const keepNonce = (response: unknown): void => {
+      if (response instanceof HttpResponseBase) {
+        this.handleResourceNonce(response);
+      }
+    };
+
     return attempt().pipe(
       catchError((error: unknown) => {
         if (
@@ -253,12 +267,8 @@ export class DPoPService {
 
         return throwError(() => error);
       }),
-      // after catchError, to also keep the nonce of the response to the second request
-      tap((event: T) => {
-        if (event instanceof HttpResponseBase) {
-          this.handleResourceNonce(event);
-        }
-      })
+      // after catchError, to also keep the nonce of the response, or error, of the second request
+      tap<T>({ next: keepNonce, error: keepNonce })
     );
   }
 
@@ -340,7 +350,7 @@ export class DPoPService {
         error
       );
 
-      throw error;
+      throw new DPoPKeyReadError(error);
     });
 
     if (stored) {
@@ -369,17 +379,11 @@ export class DPoPService {
         )
       );
 
+    let record: DPoPKeyRecord;
+
     try {
       // another tab may have stored its key in the meantime: that one is then used
-      const record = await this.keyStore.getOrAdd(id, {
-        keyPair,
-        lastUsedAt: now,
-      });
-
-      return await this.describeKey(
-        record.keyPair,
-        await this.keyStore.isPersistent()
-      );
+      record = await this.keyStore.getOrAdd(id, { keyPair, lastUsedAt: now });
     } catch (error) {
       this.loggerService.logWarning(
         configuration,
@@ -389,15 +393,23 @@ export class DPoPService {
 
       return this.describeKey(keyPair, false);
     }
+
+    return this.describeKey(record.keyPair, await this.keyStore.isPersistent());
   }
 
   private keepKeyAlive(configuration: OpenIdConfiguration): void {
     const id = this.storagePersistenceService.read('dpopKeyId', configuration);
     const key = id ? this.keys.get(id) : undefined;
 
+    // a key that is not stored must not replace the one another tab stored under the same id
     key
       ?.then((k) =>
-        this.keyStore.set(id, { keyPair: k.keyPair, lastUsedAt: Date.now() })
+        k.persisted
+          ? this.keyStore.set(id, {
+              keyPair: k.keyPair,
+              lastUsedAt: Date.now(),
+            })
+          : undefined
       )
       .catch(() => undefined);
   }

@@ -5,6 +5,7 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { mockProvider } from '../../../test/auto-mock';
 import { createRetriableStream } from '../../../test/create-retriable-stream.helper';
 import { DataService } from '../../api/data.service';
+import { DPoPKeyReadError } from '../../dpop/dpop-key-read-error';
 import { DPoPService } from '../../dpop/dpop.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
@@ -118,6 +119,33 @@ describe('RefreshTokenCallbackHandlerService', () => {
         config,
         expect.any(HttpHeaders)
       );
+      expect(context.authResult?.token_type).toBe('DPoP');
+    });
+
+    it('should try again when the DPoP key could not be read, which would otherwise end the session', async () => {
+      // Arrange
+      vi.spyOn(
+        TestBed.inject(DPoPService),
+        'postToTokenEndpoint'
+      ).mockReturnValue(
+        createRetriableStream(
+          throwError(() => new DPoPKeyReadError(new Error('read'))),
+          of({ token_type: 'DPoP' })
+        )
+      );
+      vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
+        tokenEndpoint: 'tokenEndpoint',
+      });
+
+      // Act
+      const context = await firstValueFrom(
+        service.refreshTokensRequestTokens({} as CallbackContext, {
+          configId: 'configId1',
+          useDPoP: true,
+        })
+      );
+
+      // Assert
       expect(context.authResult?.token_type).toBe('DPoP');
     });
 
