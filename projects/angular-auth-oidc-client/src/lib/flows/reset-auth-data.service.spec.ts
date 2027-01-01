@@ -96,11 +96,14 @@ describe('ResetAuthDataService', () => {
     });
 
     it('should delete the DPoP key, the tokens bound to it are gone', () => {
+      // Arrange
       const deleteKeySpy = vi.spyOn(dpopService, 'deleteKey');
       const allConfigs = [{ configId: 'configId1' }];
 
+      // Act
       service.resetAuthorizationData(allConfigs[0], allConfigs);
 
+      // Assert
       expect(deleteKeySpy).toHaveBeenCalledExactlyOnceWith(allConfigs[0]);
     });
   });

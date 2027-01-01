@@ -16,22 +16,37 @@ describe('DPoPKeyStoreService', () => {
     );
   });
 
-  it('keeps, gives back and deletes a key', async () => {
+  it('should give back a stored key', async () => {
+    // Arrange
     await store.set('id1', { keyPair, lastUsedAt: 1 });
 
-    expect((await store.get('id1'))?.keyPair).toBe(keyPair);
+    // Act
+    const record = await store.get('id1');
 
+    // Assert
+    expect(record?.keyPair).toBe(keyPair);
+  });
+
+  it('should not give back a deleted key', async () => {
+    // Arrange
+    await store.set('id1', { keyPair, lastUsedAt: 1 });
+
+    // Act
     await store.delete('id1');
 
+    // Assert
     expect(await store.get('id1')).toBeUndefined();
   });
 
-  it('deletes the keys unused since a time', async () => {
+  it('should delete only the keys unused since the given time', async () => {
+    // Arrange
     await store.set('old', { keyPair, lastUsedAt: 100 });
     await store.set('recent', { keyPair, lastUsedAt: 200 });
 
+    // Act
     await store.deleteUnusedSince(150);
 
+    // Assert
     expect(await store.get('old')).toBeUndefined();
     expect(await store.get('recent')).toBeDefined();
   });

@@ -7,18 +7,24 @@ describe('useDPoPWithCodeFlow', () => {
     { useDPoP: false, responseType: 'id_token token' },
     { useDPoP: true, responseType: 'code' },
   ])(
-    'passes with useDPoP $useDPoP and responseType $responseType',
+    'should pass with useDPoP $useDPoP and responseType $responseType',
     (config) => {
-      expect(useDPoPWithCodeFlow(config).result).toBe(true);
+      // Act
+      const result = useDPoPWithCodeFlow(config);
+
+      // Assert
+      expect(result.result).toBe(true);
     }
   );
 
-  it('warns when DPoP is used with the implicit flow', () => {
+  it('should warn when DPoP is used with the implicit flow', () => {
+    // Act
     const result = useDPoPWithCodeFlow({
       useDPoP: true,
       responseType: 'id_token token',
     });
 
+    // Assert
     expect(result.result).toBe(false);
     expect(result.level).toBe('warning');
   });

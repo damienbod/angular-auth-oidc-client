@@ -212,6 +212,7 @@ describe('CodeFlowCallbackHandlerService', () => {
     });
 
     it('should post the code through the DPoP service, which adds a proof when the config uses DPoP', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(TestBed.inject(DPoPService), 'postToTokenEndpoint')
         .mockReturnValue(of({ token_type: 'DPoP' }));
@@ -228,10 +229,12 @@ describe('CodeFlowCallbackHandlerService', () => {
         'validateStateFromHashCallback'
       ).mockReturnValue(true);
 
+      // Act
       const context = await firstValueFrom(
         service.codeFlowCodeRequest({} as CallbackContext, config)
       );
 
+      // Assert
       expect(postSpy).toHaveBeenCalledExactlyOnceWith(
         'tokenEndpoint',
         undefined,

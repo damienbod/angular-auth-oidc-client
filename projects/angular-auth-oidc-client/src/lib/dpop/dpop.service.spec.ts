@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import {
   HttpErrorResponse,
   HttpHeaders,
@@ -139,13 +140,30 @@ describe('DPoPService', () => {
     authStateService = TestBed.inject(AuthStateService);
   });
 
-  describe('isEnabled', () => {
-    it('is false without useDPoP', () => {
-      expect(service.isEnabled({ configId: 'configId1' })).toBe(false);
-      expect(service.isEnabled(null)).toBe(false);
-    });
+  const getThumbprint = (
+    configuration = config,
+    from = service
+  ): Promise<string | null> =>
+    firstValueFrom(from.getKeyThumbprint(configuration));
+  const getProof = (url: string): Promise<DecodedProof> =>
+    firstValueFrom(service.createProof(config, 'GET', url)).then(
+      decodeAndVerify
+    );
 
-    it('is false, with a single warning, without Web Crypto', () => {
+  describe('isEnabled', () => {
+    it.each([{ configId: 'configId1' }, null])(
+      'should be false without useDPoP (%o)',
+      (configuration) => {
+        // Act
+        const result = service.isEnabled(configuration);
+
+        // Assert
+        expect(result).toBe(false);
+      }
+    );
+
+    it('should be false, with a single warning, without Web Crypto', () => {
+      // Arrange
       const logWarningSpy = vi.spyOn(
         TestBed.inject(LoggerService),
         'logWarning'
@@ -153,127 +171,147 @@ describe('DPoPService', () => {
 
       cryptoAvailable = false;
 
-      expect(service.isEnabled(config)).toBe(false);
-      expect(service.isEnabled(config)).toBe(false);
+      // Act
+      const results = [service.isEnabled(config), service.isEnabled(config)];
+
+      // Assert
+      expect(results).toEqual([false, false]);
       expect(logWarningSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('is true with useDPoP and Web Crypto', () => {
-      expect(service.isEnabled(config)).toBe(true);
+    it('should be true with useDPoP and Web Crypto', () => {
+      // Act
+      const result = service.isEnabled(config);
+
+      // Assert
+      expect(result).toBe(true);
     });
   });
 
   describe('createProof', () => {
-    it('creates a proof signed by the public key it carries', async () => {
+    it('should create a proof signed by the public key it carries', async () => {
+      // Arrange
+      const now = Math.floor(Date.now() / 1000);
+      // Act
       const proof = await firstValueFrom(
         service.createProof(config, 'post', 'https://api.test/values?id=1#top')
       );
+      // Assert
       const { header, payload } = await decodeAndVerify(proof);
-      const now = Math.floor(Date.now() / 1000);
 
       expect(header.typ).toBe('dpop+jwt');
       expect(header.alg).toBe('ES256');
       expect(Object.keys(header.jwk)).toEqual(['crv', 'kty', 'x', 'y']);
       expect(payload.htm).toBe('POST');
       expect(payload.htu).toBe('https://api.test/values');
-      expect(payload.iat).toBeGreaterThanOrEqual(now - 1);
-      expect(payload.iat).toBeLessThanOrEqual(now + 1);
+      expect(payload.iat).toBeGreaterThanOrEqual(now);
+      expect(payload.iat).toBeLessThanOrEqual(now + 2);
       expect(payload.jti.length).toBeGreaterThanOrEqual(16);
       expect(payload.ath).toBeUndefined();
       expect(payload.nonce).toBeUndefined();
     });
 
-    it('carries the hash of the access token and the nonce', async () => {
+    it('should carry the hash of the access token and the nonce', async () => {
+      // Act
       const proof = await firstValueFrom(
         service.createProof(config, 'GET', 'https://api.test/values', {
           accessToken: 'access.token.jwt',
           nonce: 'nonce-1',
         })
       );
+      // Assert
       const { payload } = await decodeAndVerify(proof);
 
       expect(payload.ath).toBe(await sha256('access.token.jwt'));
       expect(payload.nonce).toBe('nonce-1');
     });
 
-    it('signs every proof with the same key, each with its own jti', async () => {
-      const first = await decodeAndVerify(
-        await firstValueFrom(
-          service.createProof(config, 'GET', 'https://api.test/a')
-        )
-      );
-      const second = await decodeAndVerify(
-        await firstValueFrom(
-          service.createProof(config, 'GET', 'https://api.test/a')
-        )
-      );
+    it('should sign every proof with the same key, each with its own jti', async () => {
+      // Act
+      const first = await getProof('https://api.test/a');
+      const second = await getProof('https://api.test/a');
 
+      // Assert
       expect(second.header.jwk).toEqual(first.header.jwk);
       expect(second.payload.jti).not.toBe(first.payload.jti);
     });
 
-    it('creates the proof on subscription, so that a retry gets a new proof', async () => {
+    it('should create the proof on subscription, so that a retry gets a new proof', async () => {
+      // Arrange
       const proof$ = service.createProof(config, 'GET', 'https://api.test/a');
+      // Act
       const first = await decodeAndVerify(await firstValueFrom(proof$));
       const second = await decodeAndVerify(await firstValueFrom(proof$));
 
+      // Assert
       expect(second.payload.jti).not.toBe(first.payload.jti);
     });
   });
 
   describe('getKeyThumbprint', () => {
-    it('is null without DPoP', async () => {
-      expect(
-        await firstValueFrom(service.getKeyThumbprint({ configId: 'c' }))
-      ).toBeNull();
+    it('should be null without DPoP', async () => {
+      // Act
+      const thumbprint = await getThumbprint({ configId: 'c' });
+
+      // Assert
+      expect(thumbprint).toBeNull();
     });
 
-    it('is the RFC 7638 thumbprint of the key of the proofs', async () => {
-      const thumbprint = await firstValueFrom(service.getKeyThumbprint(config));
-      const { header } = await decodeAndVerify(
-        await firstValueFrom(service.createProof(config, 'GET', '/a'))
-      );
+    it('should be the RFC 7638 thumbprint of the key of the proofs', async () => {
+      // Arrange
+      const { header } = await getProof('/a');
       const { crv, kty, x, y } = header.jwk;
+      // Act
+      const thumbprint = await getThumbprint();
 
+      // Assert
       expect(thumbprint).toBe(await sha256(JSON.stringify({ crv, kty, x, y })));
       expect(thumbprint).toMatch(/^[A-Za-z0-9_-]{43}$/);
     });
 
-    it('keeps the key across instances, like a reload', async () => {
-      const thumbprint = await firstValueFrom(service.getKeyThumbprint(config));
+    it('should keep the key across instances, like a reload', async () => {
+      // Arrange
+      const thumbprint = await getThumbprint();
       const reloaded = TestBed.runInInjectionContext(() => new DPoPService());
+      // Act
+      const result = await getThumbprint(config, reloaded);
 
-      expect(await firstValueFrom(reloaded.getKeyThumbprint(config))).toBe(
-        thumbprint
-      );
+      // Assert
+      expect(result).toBe(thumbprint);
     });
 
-    it('keeps one key per configuration', async () => {
-      const thumbprint = await firstValueFrom(service.getKeyThumbprint(config));
+    it('should keep one key per configuration', async () => {
+      // Arrange
+      const thumbprint = await getThumbprint();
 
       storage.clear(); // the storage is per configuration
 
-      expect(
-        await firstValueFrom(
-          service.getKeyThumbprint({ configId: 'configId2', useDPoP: true })
-        )
-      ).not.toBe(thumbprint);
+      // Act
+      const result = await getThumbprint({
+        configId: 'configId2',
+        useDPoP: true,
+      });
+
+      // Assert
+      expect(result).not.toBe(thumbprint);
     });
   });
 
   describe('deleteKey', () => {
-    it('makes the next proofs use a new key', async () => {
-      const thumbprint = await firstValueFrom(service.getKeyThumbprint(config));
+    it('should make the next proofs use a new key', async () => {
+      // Arrange
+      const first = await getProof('/a');
 
+      // Act
       service.deleteKey(config);
 
+      // Assert
       expect(storage.has('dpopKeyId')).toBe(false);
-      expect(await firstValueFrom(service.getKeyThumbprint(config))).not.toBe(
-        thumbprint
-      );
+      expect((await getProof('/a')).header.jwk).not.toEqual(first.header.jwk);
     });
 
-    it('does nothing without a key', () => {
+    it('should do nothing without a key', () => {
+      // Act & Assert
       expect(() => service.deleteKey(config)).not.toThrow();
     });
   });
@@ -283,18 +321,31 @@ describe('DPoPService', () => {
     const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
     });
+    const post = (): Observable<unknown> =>
+      service.postToTokenEndpoint(tokenEndpoint, body, config, headers);
+    const tokenResponse = (nonce?: string): Observable<HttpResponse<unknown>> =>
+      of(
+        new HttpResponse<unknown>({
+          body: { token_type: 'DPoP' },
+          headers: new HttpHeaders(nonce ? { 'DPoP-Nonce': nonce } : {}),
+        })
+      );
+    const readProof = (sentHeaders?: HttpHeaders): Promise<DecodedProof> =>
+      decodeAndVerify(sentHeaders?.get('DPoP') ?? '');
 
-    it('posts as before without DPoP', async () => {
+    it('should post without a proof when the config does not use DPoP', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(dataService, 'post')
         .mockReturnValue(of({ access_token: 'a' }));
       const plain = { configId: 'configId1' };
+      // Act
+      const result = await firstValueFrom(
+        service.postToTokenEndpoint(tokenEndpoint, body, plain, headers)
+      );
 
-      expect(
-        await firstValueFrom(
-          service.postToTokenEndpoint(tokenEndpoint, body, plain, headers)
-        )
-      ).toEqual({ access_token: 'a' });
+      // Assert
+      expect(result).toEqual({ access_token: 'a' });
       expect(postSpy).toHaveBeenCalledExactlyOnceWith(
         tokenEndpoint,
         body,
@@ -303,23 +354,19 @@ describe('DPoPService', () => {
       );
     });
 
-    it('adds a proof for the token endpoint', async () => {
+    it('should add a proof for the token endpoint', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(dataService, 'postForResponse')
-        .mockReturnValue(
-          of(new HttpResponse({ body: { token_type: 'DPoP' } }))
-        );
+        .mockReturnValue(tokenResponse());
+      // Act
+      const result = await firstValueFrom(post());
+      // Assert
+      const sentHeaders = postSpy.mock.calls[0][3];
+      const { payload } = await readProof(sentHeaders);
 
-      expect(
-        await firstValueFrom(
-          service.postToTokenEndpoint(tokenEndpoint, body, config, headers)
-        )
-      ).toEqual({ token_type: 'DPoP' });
-
-      const sentHeaders = postSpy.mock.calls[0][3] as HttpHeaders;
-      const { payload } = await decodeAndVerify(sentHeaders.get('DPoP') ?? '');
-
-      expect(sentHeaders.get('Content-Type')).toBe(
+      expect(result).toEqual({ token_type: 'DPoP' });
+      expect(sentHeaders?.get('Content-Type')).toBe(
         'application/x-www-form-urlencoded'
       );
       expect(payload.htm).toBe('POST');
@@ -327,40 +374,37 @@ describe('DPoPService', () => {
       expect(payload.ath).toBeUndefined();
     });
 
-    it('sends the request again with the nonce the server asks for', async () => {
+    it('should send the request again with the nonce the server asks for', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(dataService, 'postForResponse')
         .mockReturnValueOnce(throwError(() => nonceError(400, 'as-nonce')))
-        .mockReturnValueOnce(of(new HttpResponse({ body: { ok: true } })));
+        .mockReturnValueOnce(tokenResponse());
+      // Act
+      const result = await firstValueFrom(post());
+      // Assert
+      const retried = await readProof(postSpy.mock.calls[1][3]);
 
-      expect(
-        await firstValueFrom(
-          service.postToTokenEndpoint(tokenEndpoint, body, config, headers)
-        )
-      ).toEqual({ ok: true });
+      expect(result).toEqual({ token_type: 'DPoP' });
       expect(postSpy).toHaveBeenCalledTimes(2);
-
-      const retried = await decodeAndVerify(
-        (postSpy.mock.calls[1][3] as HttpHeaders).get('DPoP') ?? ''
-      );
-
       expect(retried.payload.nonce).toBe('as-nonce');
     });
 
-    it('sends the request again only once', async () => {
+    it('should send the request again only once', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(dataService, 'postForResponse')
         .mockReturnValue(throwError(() => nonceError(400, 'as-nonce')));
 
-      await expect(
-        firstValueFrom(
-          service.postToTokenEndpoint(tokenEndpoint, body, config, headers)
-        )
-      ).rejects.toBeInstanceOf(HttpErrorResponse);
+      // Act & Assert
+      await expect(firstValueFrom(post())).rejects.toBeInstanceOf(
+        HttpErrorResponse
+      );
       expect(postSpy).toHaveBeenCalledTimes(2);
     });
 
-    it('does not send again on other errors', async () => {
+    it('should not send again on other errors', async () => {
+      // Arrange
       const postSpy = vi.spyOn(dataService, 'postForResponse').mockReturnValue(
         throwError(
           () =>
@@ -372,73 +416,71 @@ describe('DPoPService', () => {
         )
       );
 
-      await expect(
-        firstValueFrom(
-          service.postToTokenEndpoint(tokenEndpoint, body, config, headers)
-        )
-      ).rejects.toBeInstanceOf(HttpErrorResponse);
+      // Act & Assert
+      await expect(firstValueFrom(post())).rejects.toBeInstanceOf(
+        HttpErrorResponse
+      );
       expect(postSpy).toHaveBeenCalledTimes(1);
     });
 
-    it('uses the nonce of the last response in the next request', async () => {
+    it('should use the nonce of the last response in the next request', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(dataService, 'postForResponse')
-        .mockReturnValueOnce(
-          of(
-            new HttpResponse({
-              body: {},
-              headers: new HttpHeaders({ 'DPoP-Nonce': 'next-nonce' }),
-            })
-          )
-        )
-        .mockReturnValueOnce(of(new HttpResponse({ body: {} })));
+        .mockReturnValueOnce(tokenResponse('next-nonce'))
+        .mockReturnValueOnce(tokenResponse());
 
-      await firstValueFrom(
-        service.postToTokenEndpoint(tokenEndpoint, body, config, headers)
-      );
-      await firstValueFrom(
-        service.postToTokenEndpoint(tokenEndpoint, body, config, headers)
-      );
+      // Act
+      await firstValueFrom(post());
+      await firstValueFrom(post());
 
-      const second = await decodeAndVerify(
-        (postSpy.mock.calls[1][3] as HttpHeaders).get('DPoP') ?? ''
-      );
+      // Assert
+      const second = await readProof(postSpy.mock.calls[1][3]);
 
       expect(second.payload.nonce).toBe('next-nonce');
     });
   });
 
   describe('getAuthorizationHeaders', () => {
-    it('is empty without an access token', async () => {
-      expect(
-        await firstValueFrom(
-          service.getAuthorizationHeaders(config, 'GET', '/a', '')
-        )
-      ).toEqual({});
+    it('should be empty without an access token', async () => {
+      // Act
+      const headers = await firstValueFrom(
+        service.getAuthorizationHeaders(config, 'GET', '/a', '')
+      );
+
+      // Assert
+      expect(headers).toEqual({});
     });
 
-    it('uses the stored access token by default', async () => {
+    it('should use the stored access token by default', async () => {
+      // Arrange
       vi.spyOn(authStateService, 'getAccessToken').mockReturnValue('stored');
       tokenType = 'Bearer';
 
-      expect(
-        await firstValueFrom(
-          service.getAuthorizationHeaders(config, 'GET', '/a')
-        )
-      ).toEqual({ Authorization: 'Bearer stored' });
+      // Act
+      const headers = await firstValueFrom(
+        service.getAuthorizationHeaders(config, 'GET', '/a')
+      );
+
+      // Assert
+      expect(headers).toEqual({ Authorization: 'Bearer stored' });
     });
 
-    it('sends a token the server did not bind as a bearer token', async () => {
+    it('should send a token the server did not bind as a bearer token', async () => {
+      // Arrange
       tokenType = 'Bearer';
 
-      expect(
-        await firstValueFrom(
-          service.getAuthorizationHeaders(config, 'GET', '/a', 'token')
-        )
-      ).toEqual({ Authorization: 'Bearer token' });
+      // Act
+      const headers = await firstValueFrom(
+        service.getAuthorizationHeaders(config, 'GET', '/a', 'token')
+      );
+
+      // Assert
+      expect(headers).toEqual({ Authorization: 'Bearer token' });
     });
 
-    it('sends a bound token with the DPoP scheme and a proof for the request', async () => {
+    it('should send a bound token with the DPoP scheme and a proof for the request', async () => {
+      // Act
       const headers = await firstValueFrom(
         service.getAuthorizationHeaders(
           config,
@@ -447,6 +489,7 @@ describe('DPoPService', () => {
           'token'
         )
       );
+      // Assert
       const { payload } = await decodeAndVerify(headers['DPoP']);
 
       expect(headers['Authorization']).toBe('DPoP token');
@@ -455,76 +498,87 @@ describe('DPoPService', () => {
       expect(payload.ath).toBe(await sha256('token'));
     });
 
-    it('uses no DPoP when the configuration does not', async () => {
-      expect(
-        await firstValueFrom(
-          service.getAuthorizationHeaders(
-            { configId: 'configId1' },
-            'GET',
-            '/a',
-            'token'
-          )
+    it('should use no DPoP when the configuration does not', async () => {
+      // Act
+      const headers = await firstValueFrom(
+        service.getAuthorizationHeaders(
+          { configId: 'configId1' },
+          'GET',
+          '/a',
+          'token'
         )
-      ).toEqual({ Authorization: 'Bearer token' });
+      );
+
+      // Assert
+      expect(headers).toEqual({ Authorization: 'Bearer token' });
     });
   });
 
   describe('sendToResource', () => {
     const url = 'https://api.test/values';
-
-    it('sends the request again with the nonce the resource server asks for, then keeps it for that server', async () => {
-      const sent: { [name: string]: string }[] = [];
-      let calls = 0;
-      const send = (headers: {
-        [name: string]: string;
-      }): Observable<string> => {
-        sent.push(headers);
-        calls++;
-
-        return calls === 1
-          ? throwError(() => nonceError(401, 'rs-nonce'))
-          : of('ok');
-      };
-
-      expect(
+    const readNonce = async (
+      headers: { [name: string]: string } | undefined
+    ): Promise<string | undefined> =>
+      (await decodeAndVerify(headers?.['DPoP'] ?? '')).payload.nonce;
+    const getNextNonce = async (target: string): Promise<string | undefined> =>
+      readNonce(
         await firstValueFrom(
-          service.sendToResource(config, 'GET', url, send, 'token')
-        )
-      ).toBe('ok');
-      expect(
-        await firstValueFrom(
-          service.sendToResource(config, 'GET', `${url}/2`, send, 'token')
-        )
-      ).toBe('ok');
-
-      const proofs = await Promise.all(
-        sent.map((headers) => decodeAndVerify(headers['DPoP']))
-      );
-
-      expect(proofs.map((p) => p.payload.nonce)).toEqual([
-        undefined,
-        'rs-nonce',
-        'rs-nonce',
-      ]);
-
-      const otherServer = await firstValueFrom(
-        service.getAuthorizationHeaders(
-          config,
-          'GET',
-          'https://other.test/a',
-          'token'
+          service.getAuthorizationHeaders(config, 'GET', target, 'token')
         )
       );
+    const createSend = (
+      ...responses: Observable<unknown>[]
+    ): Mock<(headers: { [name: string]: string }) => Observable<unknown>> => {
+      const send =
+        vi.fn<(headers: { [name: string]: string }) => Observable<unknown>>();
 
-      expect(
-        (await decodeAndVerify(otherServer['DPoP'])).payload.nonce
-      ).toBeUndefined();
+      responses.forEach((response) => send.mockReturnValueOnce(response));
+
+      return send;
+    };
+
+    it('should send the request again with the nonce the resource server asks for', async () => {
+      // Arrange
+      const send = createSend(
+        throwError(() => nonceError(401, 'rs-nonce')),
+        of('ok')
+      );
+      // Act
+      const result = await firstValueFrom(
+        service.sendToResource(config, 'GET', url, send, 'token')
+      );
+
+      // Assert
+      expect(result).toBe('ok');
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(await readNonce(send.mock.calls[0][0])).toBeUndefined();
+      expect(await readNonce(send.mock.calls[1][0])).toBe('rs-nonce');
     });
 
-    it('keeps the nonces of the resource servers apart from the one of the authorization server', async () => {
+    it('should keep the nonce for that resource server only', async () => {
+      // Arrange
+      const send = createSend(
+        throwError(() => nonceError(401, 'rs-nonce')),
+        of('ok')
+      );
+
+      // Act
+      await firstValueFrom(
+        service.sendToResource(config, 'GET', url, send, 'token')
+      );
+
+      // Assert
+      expect(await getNextNonce(`${url}/2`)).toBe('rs-nonce');
+      expect(await getNextNonce('https://other.test/a')).toBeUndefined();
+    });
+
+    it('should keep the nonces of the resource servers apart from the one of the authorization server', async () => {
+      // Arrange
       vi.spyOn(dataService, 'postForResponse')
         .mockReturnValueOnce(throwError(() => nonceError(400, 'as-nonce')))
         .mockReturnValueOnce(of(new HttpResponse({ body: {} })));
+
+      // Act
       await firstValueFrom(
         service.postToTokenEndpoint(
           'https://api.test/connect/token',
@@ -534,17 +588,13 @@ describe('DPoPService', () => {
         )
       );
 
-      const headers = await firstValueFrom(
-        service.getAuthorizationHeaders(config, 'GET', url, 'token')
-      );
-
-      expect(
-        (await decodeAndVerify(headers['DPoP'])).payload.nonce
-      ).toBeUndefined();
+      // Assert
+      expect(await getNextNonce(url)).toBeUndefined();
     });
 
-    it('does not send again on other errors', async () => {
-      const send = vi.fn(() =>
+    it('should not send again on other errors', async () => {
+      // Arrange
+      const send = createSend(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -558,6 +608,7 @@ describe('DPoPService', () => {
         )
       );
 
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.sendToResource(config, 'GET', url, send, 'token')
@@ -566,10 +617,13 @@ describe('DPoPService', () => {
       expect(send).toHaveBeenCalledTimes(1);
     });
 
-    it('sends bearer tokens once, as they are', async () => {
-      tokenType = 'Bearer';
-      const send = vi.fn(() => throwError(() => nonceError(401, 'n')));
+    it('should send bearer tokens once, as they are', async () => {
+      // Arrange
+      const send = createSend(throwError(() => nonceError(401, 'n')));
 
+      tokenType = 'Bearer';
+
+      // Act & Assert
       await expect(
         firstValueFrom(
           service.sendToResource(config, 'GET', url, send, 'token')
@@ -582,36 +636,42 @@ describe('DPoPService', () => {
   });
 
   describe('handleResourceNonce', () => {
-    it('is true for a use_dpop_nonce error', () => {
-      expect(service.handleResourceNonce(nonceError(401, 'n'))).toBe(true);
+    const url = 'https://api.test/a';
+    const headers = new HttpHeaders({ 'DPoP-Nonce': 'n' });
+
+    it('should be true for a use_dpop_nonce error', () => {
+      // Act
+      const result = service.handleResourceNonce(nonceError(401, 'n'));
+
+      // Assert
+      expect(result).toBe(true);
     });
 
-    it('takes a 401 that gives a nonce as the nonce error when WWW-Authenticate cannot be read', () => {
-      expect(
-        service.handleResourceNonce(
-          new HttpErrorResponse({
-            status: 401,
-            url: 'https://api.test/a',
-            headers: new HttpHeaders({ 'DPoP-Nonce': 'n' }),
-          })
-        )
-      ).toBe(true);
+    it('should take a 401 that gives a nonce as the nonce error when WWW-Authenticate cannot be read', () => {
+      // Arrange
+      const response = new HttpErrorResponse({ status: 401, url, headers });
+      // Act
+      const result = service.handleResourceNonce(response);
+
+      // Assert
+      expect(result).toBe(true);
     });
 
-    it('is false for other responses', () => {
-      expect(
-        service.handleResourceNonce(
-          new HttpResponse({
-            url: 'https://api.test/a',
-            headers: new HttpHeaders({ 'DPoP-Nonce': 'n' }),
-          })
-        )
-      ).toBe(false);
-      expect(
-        service.handleResourceNonce(
-          new HttpErrorResponse({ status: 401, url: 'https://api.test/a' })
-        )
-      ).toBe(false);
+    it.each([
+      {
+        name: 'a successful response',
+        response: new HttpResponse({ url, headers }),
+      },
+      {
+        name: 'a 401 without a nonce',
+        response: new HttpErrorResponse({ status: 401, url }),
+      },
+    ])('should be false for $name', ({ response }) => {
+      // Act
+      const result = service.handleResourceNonce(response);
+
+      // Assert
+      expect(result).toBe(false);
     });
   });
 });

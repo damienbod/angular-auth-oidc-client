@@ -93,6 +93,7 @@ describe('RefreshTokenCallbackHandlerService', () => {
     });
 
     it('should post the refresh token through the DPoP service, which adds a proof when the config uses DPoP', async () => {
+      // Arrange
       const postSpy = vi
         .spyOn(TestBed.inject(DPoPService), 'postToTokenEndpoint')
         .mockReturnValue(of({ token_type: 'DPoP' }));
@@ -105,10 +106,12 @@ describe('RefreshTokenCallbackHandlerService', () => {
             : undefined
       );
 
+      // Act
       const context = await firstValueFrom(
         service.refreshTokensRequestTokens({} as CallbackContext, config)
       );
 
+      // Assert
       expect(postSpy).toHaveBeenCalledExactlyOnceWith(
         'tokenEndpoint',
         undefined,

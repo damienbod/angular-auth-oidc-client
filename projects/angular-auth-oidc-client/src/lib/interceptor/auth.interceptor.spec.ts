@@ -89,6 +89,7 @@ describe(`AuthHttpInterceptor`, () => {
 
   function runTests(): void {
     it('should send a DPoP-bound token with a proof, and send again with the nonce the server asks for', () => {
+      // Arrange
       const actionUrl = `https://jsonplaceholder.typicode.com/`;
       const dpopService = TestBed.inject(DPoPService);
       let proofs = 0;
@@ -110,6 +111,7 @@ describe(`AuthHttpInterceptor`, () => {
           of({ Authorization: 'DPoP thisIsAToken', DPoP: `proof-${++proofs}` })
         );
 
+      // Act & Assert
       httpClient.get(actionUrl).subscribe((data) => {
         response = data;
       });

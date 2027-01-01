@@ -391,6 +391,7 @@ describe('OidcSecurityService', () => {
 
   describe('getAuthorizationHeaders', () => {
     it('should get the headers of the configuration from the DPoP service', async () => {
+      // Arrange
       const config = { configId: 'configId1' };
       const dpopService = TestBed.inject(DPoPService);
 
@@ -400,6 +401,7 @@ describe('OidcSecurityService', () => {
       const spy = vi
         .spyOn(dpopService, 'getAuthorizationHeaders')
         .mockReturnValue(of({ Authorization: 'DPoP token', DPoP: 'proof' }));
+      // Act
       const headers = await firstValueFrom(
         oidcSecurityService.getAuthorizationHeaders(
           'POST',
@@ -408,6 +410,7 @@ describe('OidcSecurityService', () => {
         )
       );
 
+      // Assert
       expect(headers).toEqual({ Authorization: 'DPoP token', DPoP: 'proof' });
       expect(spy).toHaveBeenCalledExactlyOnceWith(
         config,
@@ -419,12 +422,16 @@ describe('OidcSecurityService', () => {
 
   describe('handleDPoPNonce', () => {
     it('should let the DPoP service take the nonce', () => {
+      // Arrange
       const response = new HttpErrorResponse({ status: 401 });
       const spy = vi
         .spyOn(TestBed.inject(DPoPService), 'handleResourceNonce')
         .mockReturnValue(true);
+      // Act
+      const result = oidcSecurityService.handleDPoPNonce(response);
 
-      expect(oidcSecurityService.handleDPoPNonce(response)).toBe(true);
+      // Assert
+      expect(result).toBe(true);
       expect(spy).toHaveBeenCalledExactlyOnceWith(response);
     });
   });
