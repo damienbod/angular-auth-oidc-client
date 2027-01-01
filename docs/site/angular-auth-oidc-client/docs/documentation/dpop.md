@@ -7,7 +7,7 @@ sidebar_position: 14
 
 [DPoP, RFC 9449](https://www.rfc-editor.org/rfc/rfc9449), binds the tokens to a key pair of the browser. Each request then carries, with the token, a proof: a JWT signed by the private key for this request only. A token copied out of the application, from the storage or from the network, cannot be used without the key.
 
-The library creates the key pair with the Web Crypto API, as _non-extractable_: the browser signs with the private key but never gives it out, not even to the application. The key pair is kept in IndexedDB, so that it survives reloads, and is deleted on logoff. Where IndexedDB is not available, the key is kept in memory and the session ends with a reload.
+The library creates the key pair with the Web Crypto API, as _non-extractable_: the browser signs with the private key but never gives it out, not even to the application. The key pair is kept in IndexedDB, so that it survives reloads, and is deleted on logoff. Where IndexedDB is not available, the key is kept in memory: the session ends with a reload, and the authorization requests are sent without `dpop_jkt`, because the redirect of the login loses the key. The token requests still bind the tokens.
 
 DPoP does not protect against script running in the page while it is open (cross-site scripting, a browser extension): that script can ask the browser to sign proofs. It protects against the use of a token elsewhere, and later.
 
@@ -48,7 +48,7 @@ The browser can only read the response headers that CORS exposes: when the Secur
 
 ## Your own interceptor
 
-The interceptor of the library sends the token to the `secureRoutes`. If you have your own interceptor, use `getAuthorizationHeaders` for the headers of a request, and `handleDPoPNonce` for the nonces:
+The interceptor of the library sends the token to the `secureRoutes`. If you have your own interceptor, use `getAuthorizationHeaders` for the headers of a request, and `handleDPoPNonce` for the nonces. `getAuthorizationHeaders` does not check the `secureRoutes`: call it only for the requests to your API, otherwise the access token is sent to other servers too.
 
 ```ts
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
@@ -56,17 +56,24 @@ import { inject } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { catchError, switchMap, tap, throwError } from 'rxjs';
 
+const apiUrl = 'https://api.example.com/';
+
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
+  if (!req.url.startsWith(apiUrl)) {
+    return next(req);
+  }
+
   const oidcSecurityService = inject(OidcSecurityService);
   const send = () => oidcSecurityService.getAuthorizationHeaders(req.method, req.urlWithParams).pipe(switchMap((headers) => next(req.clone({ setHeaders: headers }))));
 
   return send().pipe(
+    catchError((error: unknown) => (error instanceof HttpErrorResponse && oidcSecurityService.handleDPoPNonce(error) ? send() : throwError(() => error))),
+    // after catchError, to also keep the nonce of the response to the second request
     tap((event) => {
       if (event instanceof HttpResponse) {
         oidcSecurityService.handleDPoPNonce(event);
       }
-    }),
-    catchError((error: unknown) => (error instanceof HttpErrorResponse && oidcSecurityService.handleDPoPNonce(error) ? send() : throwError(() => error)))
+    })
   );
 };
 ```
