@@ -17,6 +17,7 @@ import { AuthStateService } from '../auth-state/auth-state.service';
 import { ConfigurationService } from '../config/config.service';
 import { DPoPService } from '../dpop/dpop.service';
 import { LoggerService } from '../logging/services/logger.service';
+import { StoragePersistenceService } from '../storage/storage-persistence.service';
 import { AuthInterceptor, authInterceptor } from './auth.interceptor';
 import { ClosestMatchingRouteService } from './closest-matching-route.service';
 
@@ -41,6 +42,7 @@ describe(`AuthHttpInterceptor`, () => {
           mockProvider(AuthStateService),
           mockProvider(LoggerService),
           mockProvider(ConfigurationService),
+          mockProvider(StoragePersistenceService),
           provideHttpClient(withInterceptorsFromDi()),
           provideHttpClientTesting(),
         ],
@@ -70,6 +72,7 @@ describe(`AuthHttpInterceptor`, () => {
           mockProvider(AuthStateService),
           mockProvider(LoggerService),
           mockProvider(ConfigurationService),
+          mockProvider(StoragePersistenceService),
         ],
       });
 

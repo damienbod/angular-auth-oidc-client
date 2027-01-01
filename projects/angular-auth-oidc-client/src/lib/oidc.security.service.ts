@@ -232,7 +232,8 @@ export class OidcSecurityService {
    * @param url The URL of the request.
    * @param configId The configId to identify the config. If not passed, the first one is being used
    *
-   * @returns The headers to add to the request, none without an access token.
+   * @returns The headers to add to the request, none without an access token. Fails when the proof of a bound access
+   * token cannot be created: that token is never sent as a bearer token.
    */
   getAuthorizationHeaders(
     method: string,

@@ -2,6 +2,7 @@ type Handler = (() => void) | null;
 
 class FakeRequest {
   result: unknown;
+  error: unknown = null;
   onsuccess: Handler = null;
   onerror: Handler = null;
   onupgradeneeded: Handler = null;
@@ -79,15 +80,31 @@ class FakeTransaction {
  * As in the browser, the transactions run one after the other, also those of different connections (tabs).
  */
 export class FakeIndexedDB {
+  /** While set, the database cannot be opened: the open requests fail with this error. */
+  openError: unknown = null;
   private readonly records = new Map<string, unknown>();
+  private readonly connections: { closed: boolean }[] = [];
   private lastTransaction = Promise.resolve();
 
   open(): FakeRequest {
     const request = new FakeRequest();
+    const connection = { closed: false };
 
+    if (this.openError) {
+      request.error = this.openError;
+      queueMicrotask(() => request.onerror?.());
+
+      return request;
+    }
+
+    this.connections.push(connection);
     request.result = {
       createObjectStore: (): void => undefined,
       transaction: (): FakeTransaction => {
+        if (connection.closed) {
+          throw new DOMException('connection closed', 'InvalidStateError');
+        }
+
         const transaction = new FakeTransaction(this.records);
 
         this.lastTransaction = this.lastTransaction.then(() =>
@@ -103,6 +120,11 @@ export class FakeIndexedDB {
     });
 
     return request;
+  }
+
+  /** Closes the open connections, as a browser that loses its storage does: they fail from then on. */
+  closeConnections(): void {
+    this.connections.forEach((connection) => (connection.closed = true));
   }
 }
 

@@ -2,7 +2,11 @@ import { DOCUMENT, inject, Injectable } from '@angular/core';
 
 export interface DPoPKeyRecord {
   keyPair: CryptoKeyPair;
-  /** Unix time in milliseconds when the key last signed a token request. */
+  /**
+   * Unix time in milliseconds when the key was last used: to sign a proof, for a token request or for a request to
+   * a resource, or to bind an authorization request. While the key signs proofs, the time is written about once per
+   * hour, not with every proof.
+   */
   lastUsedAt: number;
 }
 
@@ -10,51 +14,52 @@ const DATABASE_NAME = 'angular-auth-oidc-client-dpop';
 const STORE_NAME = 'keys';
 
 /**
- * Keeps the DPoP key pairs. A private key is created non-extractable: IndexedDB stores the key object
- * itself, so the key survives reloads while its bytes never leave the browser. Falls back to memory
- * where IndexedDB is not available (the key is then lost on reload, and the session with it).
+ * Keeps the DPoP key pairs in IndexedDB. A private key is created non-extractable: IndexedDB stores the key object
+ * itself, so the key survives reloads while its bytes never leave the browser. Every method fails where IndexedDB is
+ * not available, or does not work: the caller knows whether a key is stored, and so whether it can do without one.
  */
 @Injectable({ providedIn: 'root' })
 export class DPoPKeyStoreService {
   private readonly document = inject(DOCUMENT);
-  private readonly memory = new Map<string, DPoPKeyRecord>();
-  private database: Promise<IDBDatabase | null> | null = null;
+  private database: Promise<IDBDatabase> | null = null;
 
-  async get(id: string): Promise<DPoPKeyRecord | undefined> {
-    const database = await this.open();
+  get(id: string): Promise<DPoPKeyRecord | undefined> {
+    return this.run('readonly', (store) => {
+      const request = store.get(id);
 
-    if (!database) {
-      return this.memory.get(id);
-    }
-
-    return this.run<DPoPKeyRecord | undefined>(database, 'readonly', (store) =>
-      store.get(id)
-    );
+      return () => request.result;
+    });
   }
 
-  /** Whether the keys survive a reload, or a redirect to the authorization server: not when they are in memory. */
-  async isPersistent(): Promise<boolean> {
-    return !!(await this.open());
+  /**
+   * Gives the record of the id, if there is one, and sets the time of its last use. The read and the write share one
+   * transaction, which IndexedDB serializes across tabs: no tab deletes the key as unused between the two.
+   */
+  touch(id: string, lastUsedAt: number): Promise<DPoPKeyRecord | undefined> {
+    return this.run('readwrite', (store) => {
+      const request = store.get(id);
+      let stored: DPoPKeyRecord | undefined;
+
+      request.onsuccess = (): void => {
+        const existing: DPoPKeyRecord | undefined = request.result;
+
+        if (existing) {
+          stored = { keyPair: existing.keyPair, lastUsedAt };
+          store.put(stored, id);
+        }
+      };
+
+      return () => stored;
+    });
   }
 
   /**
    * Stores the record unless there is one for the id, and returns the stored one. The check and the write share one
-   * transaction, which IndexedDB serializes across tabs: tabs that create a key at the same time get the same key.
+   * transaction, which IndexedDB serializes across tabs: tabs that create a key at the same time get the same key,
+   * and a stored key is never replaced.
    */
-  async getOrAdd(id: string, record: DPoPKeyRecord): Promise<DPoPKeyRecord> {
-    const database = await this.open();
-
-    if (!database) {
-      const existing = this.memory.get(id) ?? record;
-
-      this.memory.set(id, existing);
-
-      return existing;
-    }
-
-    return new Promise<DPoPKeyRecord>((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, 'readwrite');
-      const store = transaction.objectStore(STORE_NAME);
+  getOrAdd(id: string, record: DPoPKeyRecord): Promise<DPoPKeyRecord> {
+    return this.run('readwrite', (store) => {
       const request = store.get(id);
 
       request.onsuccess = (): void => {
@@ -62,53 +67,23 @@ export class DPoPKeyStoreService {
           store.add(record, id);
         }
       };
-      transaction.oncomplete = (): void => resolve(request.result ?? record);
-      transaction.onerror = (): void => reject(transaction.error);
-      transaction.onabort = (): void => reject(transaction.error);
+
+      return () => request.result ?? record;
     });
   }
 
-  async set(id: string, record: DPoPKeyRecord): Promise<void> {
-    const database = await this.open();
+  delete(id: string): Promise<void> {
+    return this.run('readwrite', (store) => {
+      store.delete(id);
 
-    if (!database) {
-      this.memory.set(id, record);
-
-      return;
-    }
-
-    await this.run(database, 'readwrite', (store) => store.put(record, id));
-  }
-
-  async delete(id: string): Promise<void> {
-    const database = await this.open();
-
-    if (!database) {
-      this.memory.delete(id);
-
-      return;
-    }
-
-    await this.run(database, 'readwrite', (store) => store.delete(id));
+      return () => undefined;
+    });
   }
 
   /** Deletes the keys of the sessions that ended without a logoff: the keys unused since the given time. */
-  async deleteUnusedSince(time: number): Promise<void> {
-    const database = await this.open();
-
-    if (!database) {
-      this.memory.forEach((record, id) => {
-        if (record.lastUsedAt < time) {
-          this.memory.delete(id);
-        }
-      });
-
-      return;
-    }
-
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, 'readwrite');
-      const request = transaction.objectStore(STORE_NAME).openCursor();
+  deleteUnusedSince(time: number): Promise<void> {
+    return this.run('readwrite', (store) => {
+      const request = store.openCursor();
 
       request.onsuccess = (): void => {
         const cursor = request.result;
@@ -123,54 +98,72 @@ export class DPoPKeyStoreService {
 
         cursor.continue();
       };
-      transaction.oncomplete = (): void => resolve();
-      transaction.onerror = (): void => reject(transaction.error);
-      transaction.onabort = (): void => reject(transaction.error);
+
+      return () => undefined;
     });
   }
 
-  private open(): Promise<IDBDatabase | null> {
+  private open(): Promise<IDBDatabase> {
     if (!this.database) {
-      this.database = new Promise((resolve) => {
-        try {
-          // the property itself throws where storage is denied, e.g. in a sandboxed frame
-          const indexedDB = this.document.defaultView?.indexedDB;
+      const opening = new Promise<IDBDatabase>((resolve, reject) => {
+        // the property itself throws where storage is denied, e.g. in a sandboxed frame
+        const indexedDB = this.document.defaultView?.indexedDB;
 
-          if (!indexedDB) {
-            resolve(null);
+        if (!indexedDB) {
+          reject(new Error('IndexedDB is not available'));
 
-            return;
-          }
-
-          const request = indexedDB.open(DATABASE_NAME, 1);
-
-          request.onupgradeneeded = (): void => {
-            request.result.createObjectStore(STORE_NAME);
-          };
-          request.onsuccess = (): void => resolve(request.result);
-          // e.g. private browsing in some browsers: keep the keys in memory
-          request.onerror = (): void => resolve(null);
-        } catch {
-          resolve(null);
+          return;
         }
+
+        const request = indexedDB.open(DATABASE_NAME, 1);
+
+        request.onupgradeneeded = (): void => {
+          request.result.createObjectStore(STORE_NAME);
+        };
+        request.onsuccess = (): void => resolve(request.result);
+        // e.g. private browsing in some browsers
+        request.onerror = (): void => reject(request.error);
       });
+
+      this.database = opening;
+      // A failed open is not kept: the failure may not last, and the next call then finds the stored keys
+      opening.catch(() => this.forget(opening));
     }
 
     return this.database;
   }
 
-  private run<T>(
-    database: IDBDatabase,
+  /**
+   * Runs the requests of the action in one transaction, and resolves to the result of the action once the
+   * transaction is complete: only then are the writes kept.
+   */
+  private async run<T>(
     mode: IDBTransactionMode,
-    action: (store: IDBObjectStore) => IDBRequest
+    action: (store: IDBObjectStore) => () => T
   ): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, mode);
-      const request = action(transaction.objectStore(STORE_NAME));
+    const opening = this.open();
+    const database = await opening;
 
-      transaction.oncomplete = (): void => resolve(request.result as T);
-      transaction.onerror = (): void => reject(transaction.error);
-      transaction.onabort = (): void => reject(transaction.error);
-    });
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, mode);
+        const getResult = action(transaction.objectStore(STORE_NAME));
+
+        transaction.oncomplete = (): void => resolve(getResult());
+        transaction.onerror = (): void => reject(transaction.error);
+        transaction.onabort = (): void => reject(transaction.error);
+      });
+    } catch (error) {
+      // The browser may have closed the connection, which then fails for good: the next call opens a new one
+      this.forget(opening);
+
+      throw error;
+    }
+  }
+
+  private forget(opening: Promise<IDBDatabase>): void {
+    if (this.database === opening) {
+      this.database = null;
+    }
   }
 }

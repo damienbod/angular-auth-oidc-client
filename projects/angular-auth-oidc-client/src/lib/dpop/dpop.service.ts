@@ -23,6 +23,8 @@ const NONCE_ERROR = 'use_dpop_nonce';
 const PROOF_TYPE = 'dpop+jwt';
 // The keys of the sessions that end without a logoff are deleted once unused for this long.
 const KEY_MAX_IDLE_IN_MILLISECONDS = 30 * 24 * 60 * 60 * 1000;
+// While a key signs proofs, the time of its last use is written this often only: not with every request.
+const KEY_USE_WRITE_INTERVAL_IN_MILLISECONDS = 60 * 60 * 1000;
 
 export interface DPoPProofOptions {
   /** The access token sent with the proof: the proof then carries its hash (`ath`). */
@@ -32,6 +34,8 @@ export interface DPoPProofOptions {
 }
 
 interface DPoPKey {
+  /** The id of the key, in the storage of the configuration and in the key store. */
+  id: string;
   keyPair: CryptoKeyPair;
   jwk: { crv: string; kty: string; x: string; y: string };
   thumbprint: string;
@@ -56,7 +60,10 @@ export class DPoPService {
   private readonly dataService = inject(DataService);
   private readonly loggerService = inject(LoggerService);
 
+  // Also the keys that could not be stored, e.g. where IndexedDB is not available: they are lost on reload.
   private readonly keys = new Map<string, Promise<DPoPKey>>();
+  // When this page last wrote the time of the last use of each stored key, by key id.
+  private readonly keyUseWrites = new Map<string, number>();
   // The nonces are given by each server: the authorization server for the token requests ("as:" + origin),
   // the resource servers for their resources ("rs:" + origin).
   private readonly nonces = new Map<string, string>();
@@ -85,9 +92,14 @@ export class DPoPService {
     return true;
   }
 
-  /** Whether the stored access token is bound to the DPoP key: it is sent with the DPoP scheme and a proof. */
+  /**
+   * Whether the stored access token is bound to the DPoP key: it is sent with the DPoP scheme and a proof. The token
+   * stays bound when `useDPoP` is turned off, or when the browser can no longer sign: it is then still sent with a
+   * proof, or not at all, never as a bearer token. Only a configuration that never used DPoP, and so has no key,
+   * sends its tokens as before.
+   */
   isAccessTokenBound(configuration: OpenIdConfiguration | null): boolean {
-    if (!configuration || !this.isEnabled(configuration)) {
+    if (!configuration) {
       return false;
     }
 
@@ -96,13 +108,21 @@ export class DPoPService {
         configuration
       )?.token_type;
 
-    return tokenType?.toLowerCase() === DPOP_TOKEN_TYPE.toLowerCase();
+    if (tokenType?.toLowerCase() !== DPOP_TOKEN_TYPE.toLowerCase()) {
+      return false;
+    }
+
+    return (
+      !!configuration.useDPoP ||
+      !!this.storagePersistenceService.read('dpopKeyId', configuration)
+    );
   }
 
   /**
    * The JWK SHA-256 thumbprint of the DPoP public key, sent as `dpop_jkt` to bind the authorization code to the key,
    * or `null` when DPoP is not used. Also `null` when the key could not be stored: it would be lost in the redirect
    * of the login, and the code bound to it could not be redeemed. The tokens are then bound by the token request only.
+   * The stored key is marked as used, so that it is still there when the redirect comes back.
    */
   getKeyThumbprint(
     configuration: OpenIdConfiguration
@@ -111,9 +131,7 @@ export class DPoPService {
       return of(null);
     }
 
-    return defer(() => from(this.getKey(configuration))).pipe(
-      map((key) => (key.persisted ? key.thumbprint : null))
-    );
+    return defer(() => from(this.getStoredKeyThumbprint(configuration)));
   }
 
   /** Creates a DPoP proof, a JWT signed by the DPoP key, for a request. */
@@ -184,15 +202,14 @@ export class DPoPService {
         this.nonces.set(nonceKey, nonce);
 
         return post();
-      }),
-      tap(() => this.keepKeyAlive(configuration))
+      })
     );
   }
 
   /**
    * The headers that authorize a request with the access token: `Authorization: Bearer <token>`, or, for a token
    * bound to the DPoP key, `Authorization: DPoP <token>` and the `DPoP` proof for the method and URL. Empty without
-   * an access token.
+   * an access token. Fails when the proof of a bound token cannot be created: that token is not sent as a bearer token.
    */
   getAuthorizationHeaders(
     configuration: OpenIdConfiguration | null,
@@ -255,7 +272,9 @@ export class DPoPService {
       catchError((error: unknown) => {
         if (
           error instanceof HttpErrorResponse &&
-          this.handleResourceNonce(error)
+          this.handleResourceNonce(error) &&
+          // the session may have ended in the meantime: its token is then not sent again, and not as a bearer token
+          this.isAccessTokenBound(configuration)
         ) {
           this.loggerService.logDebug(
             configuration,
@@ -303,17 +322,22 @@ export class DPoPService {
       return;
     }
 
+    const stored = this.isKeyStored(configuration, id);
+
     this.storagePersistenceService.remove('dpopKeyId', configuration);
+    this.storagePersistenceService.remove('dpopStoredKeyId', configuration);
     this.keys.delete(id);
-    this.keyStore
-      .delete(id)
-      .catch((error) =>
+    this.keyUseWrites.delete(id);
+    this.keyStore.delete(id).catch((error) => {
+      // a key that could not be stored is not in the key store either
+      if (stored) {
         this.loggerService.logWarning(
           configuration,
           'DPoP: could not delete the key',
           error
-        )
-      );
+        );
+      }
+    });
   }
 
   private getKey(configuration: OpenIdConfiguration): Promise<DPoPKey> {
@@ -342,22 +366,12 @@ export class DPoPService {
     configuration: OpenIdConfiguration,
     id: string
   ): Promise<DPoPKey> {
-    // A failed read does not mean that there is no key: a new one would replace the key the tokens are bound to
-    const stored = await this.keyStore.get(id).catch((error) => {
-      this.loggerService.logError(
-        configuration,
-        'DPoP: could not read the key',
-        error
-      );
-
-      throw new DPoPKeyReadError(error);
-    });
+    const stored = await this.readKey(configuration, id);
 
     if (stored) {
-      return this.describeKey(
-        stored.keyPair,
-        await this.keyStore.isPersistent()
-      );
+      this.rememberKeyIsStored(configuration, id);
+
+      return this.describeKey(id, stored.keyPair, true);
     }
 
     this.loggerService.logDebug(configuration, 'DPoP: creating a new key');
@@ -368,17 +382,6 @@ export class DPoPService {
       ['sign', 'verify']
     );
     const now = Date.now();
-
-    await this.keyStore
-      .deleteUnusedSince(now - KEY_MAX_IDLE_IN_MILLISECONDS)
-      .catch((error) =>
-        this.loggerService.logWarning(
-          configuration,
-          'DPoP: could not delete the unused keys',
-          error
-        )
-      );
-
     let record: DPoPKeyRecord;
 
     try {
@@ -391,30 +394,175 @@ export class DPoPService {
         error
       );
 
-      return this.describeKey(keyPair, false);
+      return this.describeKey(id, keyPair, false);
     }
 
-    return this.describeKey(record.keyPair, await this.keyStore.isPersistent());
+    this.keyUseWrites.set(id, now);
+    this.rememberKeyIsStored(configuration, id);
+    await this.keyStore
+      .deleteUnusedSince(now - KEY_MAX_IDLE_IN_MILLISECONDS)
+      .catch((error) =>
+        this.loggerService.logWarning(
+          configuration,
+          'DPoP: could not delete the unused keys',
+          error
+        )
+      );
+
+    return this.describeKey(id, record.keyPair, true);
   }
 
-  private keepKeyAlive(configuration: OpenIdConfiguration): void {
-    const id = this.storagePersistenceService.read('dpopKeyId', configuration);
-    const key = id ? this.keys.get(id) : undefined;
+  /**
+   * Reads the key from the key store and marks it as used, in one step: another tab then does not delete it as
+   * unused. Fails when the key store cannot be read while it holds the key.
+   */
+  private async readKey(
+    configuration: OpenIdConfiguration,
+    id: string
+  ): Promise<DPoPKeyRecord | undefined> {
+    const now = Date.now();
+
+    try {
+      const record = await this.keyStore.touch(id, now);
+
+      if (record) {
+        this.keyUseWrites.set(id, now);
+      }
+
+      return record;
+    } catch {
+      // the time of the last use could not be written, which does not keep the key from being read
+    }
+
+    try {
+      return await this.keyStore.get(id);
+    } catch (error) {
+      if (!this.isKeyStored(configuration, id)) {
+        // No key was stored under the id, so there is none to replace: e.g. IndexedDB is not available
+        this.loggerService.logDebug(
+          configuration,
+          'DPoP: could not read the key store, which holds no key yet',
+          error
+        );
+
+        return undefined;
+      }
+
+      // A failed read does not mean that there is no key: a new one would replace the key the tokens are bound to
+      this.loggerService.logError(
+        configuration,
+        'DPoP: could not read the key',
+        error
+      );
+
+      throw new DPoPKeyReadError(error);
+    }
+  }
+
+  private async getStoredKeyThumbprint(
+    configuration: OpenIdConfiguration
+  ): Promise<string | null> {
+    const key = await this.getKey(configuration);
+
+    if (!key.persisted) {
+      return null;
+    }
+
+    const now = Date.now();
+    let record: DPoPKeyRecord;
+
+    try {
+      // Without this, another tab could delete a key unused for long while the login is at the authorization server
+      record = await this.storeKeyUse(key, now);
+    } catch (error) {
+      this.loggerService.logWarning(
+        configuration,
+        'DPoP: could not check that the key is stored, dpop_jkt is not sent',
+        error
+      );
+
+      return null;
+    }
+
+    this.keyUseWrites.set(key.id, now);
+
+    const stored = await this.describeKey(key.id, record.keyPair, true);
+
+    if (stored.thumbprint !== key.thumbprint) {
+      // another tab stored its key under the id after this one was deleted: the redirect comes back to that key
+      this.keys.set(key.id, Promise.resolve(stored));
+    }
+
+    return stored.thumbprint;
+  }
+
+  /**
+   * Keeps the stored key from being deleted as unused while it signs proofs. Also proofs for resources: an access
+   * token can be used for longer than the keys are kept, without a token request in between.
+   */
+  private keepKeyAlive(configuration: OpenIdConfiguration, key: DPoPKey): void {
+    const now = Date.now();
+    const lastWrite = this.keyUseWrites.get(key.id) ?? 0;
 
     // a key that is not stored must not replace the one another tab stored under the same id
-    key
-      ?.then((k) =>
-        k.persisted
-          ? this.keyStore.set(id, {
-              keyPair: k.keyPair,
-              lastUsedAt: Date.now(),
-            })
-          : undefined
+    if (
+      !key.persisted ||
+      now - lastWrite < KEY_USE_WRITE_INTERVAL_IN_MILLISECONDS
+    ) {
+      return;
+    }
+
+    // the key of a session that ended in the meantime is not stored again
+    if (
+      this.storagePersistenceService.read('dpopKeyId', configuration) !== key.id
+    ) {
+      return;
+    }
+
+    this.keyUseWrites.set(key.id, now);
+    this.storeKeyUse(key, now).catch((error) =>
+      this.loggerService.logDebug(
+        configuration,
+        'DPoP: could not write the time of the last use of the key',
+        error
       )
-      .catch(() => undefined);
+    );
+  }
+
+  /** Marks the stored key as used, and stores it again when another tab deleted it as unused. Gives the stored key. */
+  private async storeKeyUse(key: DPoPKey, now: number): Promise<DPoPKeyRecord> {
+    const record = await this.keyStore.touch(key.id, now);
+
+    return (
+      record ??
+      this.keyStore.getOrAdd(key.id, { keyPair: key.keyPair, lastUsedAt: now })
+    );
+  }
+
+  // The id is kept a second time once its key is in the key store. From then on, a key store that cannot be read
+  // is an error: it no longer means that there is no key, as it does where IndexedDB is not available.
+  private isKeyStored(configuration: OpenIdConfiguration, id: string): boolean {
+    return (
+      this.storagePersistenceService.read('dpopStoredKeyId', configuration) ===
+      id
+    );
+  }
+
+  private rememberKeyIsStored(
+    configuration: OpenIdConfiguration,
+    id: string
+  ): void {
+    if (!this.isKeyStored(configuration, id)) {
+      this.storagePersistenceService.write(
+        'dpopStoredKeyId',
+        id,
+        configuration
+      );
+    }
   }
 
   private async describeKey(
+    id: string,
     keyPair: CryptoKeyPair,
     persisted: boolean
   ): Promise<DPoPKey> {
@@ -426,6 +574,7 @@ export class DPoPService {
     const jwk = { crv: crv ?? '', kty: kty ?? '', x: x ?? '', y: y ?? '' };
 
     return {
+      id,
       keyPair,
       jwk,
       thumbprint: await this.hash(JSON.stringify(jwk)),
@@ -439,6 +588,7 @@ export class DPoPService {
     url: string,
     { accessToken, nonce }: DPoPProofOptions
   ): Promise<string> {
+    const subtle = this.getSubtle();
     const key = await this.getKey(configuration);
     const header = { typ: PROOF_TYPE, alg: 'ES256', jwk: key.jwk };
     const payload: { [claim: string]: string | number } = {
@@ -460,11 +610,13 @@ export class DPoPService {
       JSON.stringify(payload)
     )}`;
     // Web Crypto signs ECDSA as r || s, the JWS format
-    const signature = await this.getSubtle().sign(
+    const signature = await subtle.sign(
       { name: 'ECDSA', hash: 'SHA-256' },
       key.keyPair.privateKey,
       new TextEncoder().encode(signingInput)
     );
+
+    this.keepKeyAlive(configuration, key);
 
     return `${signingInput}.${base64url.stringify(new Uint8Array(signature), {
       pad: false,
@@ -552,6 +704,16 @@ export class DPoPService {
   }
 
   private getSubtle(): SubtleCrypto {
-    return this.cryptoService.getCrypto().subtle;
+    const subtle: SubtleCrypto | undefined =
+      this.cryptoService.getCrypto()?.subtle;
+
+    if (!subtle) {
+      // an error, and never a reason to send a token bound to the key without a proof
+      throw new Error(
+        'DPoP: the Web Crypto API is not available, no proof can be signed'
+      );
+    }
+
+    return subtle;
   }
 }

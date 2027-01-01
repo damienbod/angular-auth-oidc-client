@@ -399,7 +399,7 @@ this.oidcSecurityService.getAccessToken('configId').subscribe(/*...*/);
 
 Returns the headers that authorize a request with the access token, as an `Observable<{ [name: string]: string }>`: `Authorization: Bearer <token>`, or, for an access token bound to the DPoP key (see [DPoP](./dpop.md)), `Authorization: DPoP <token>` and the `DPoP` proof for the HTTP method and the URL of the request. For your own interceptor; the interceptor of the library does this itself.
 
-Emits an empty object if the user is not authenticated.
+Emits an empty object if the user is not authenticated. Fails when the proof of a bound access token cannot be created: that token is never sent as a bearer token.
 
 ```ts
 this.oidcSecurityService

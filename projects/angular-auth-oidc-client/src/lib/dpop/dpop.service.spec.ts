@@ -7,7 +7,7 @@ import {
 } from '@angular/common/http';
 import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, Observable, of, throwError } from 'rxjs';
+import { defer, firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { base64url } from 'rfc4648';
 import { mockProvider } from '../../test/auto-mock';
 import { FakeIndexedDB, stubIndexedDB } from '../../test/fake-indexed-db';
@@ -24,6 +24,8 @@ import { DPoPService } from './dpop.service';
 const subtle = globalThis.crypto.subtle;
 const config: OpenIdConfiguration = { configId: 'configId1', useDPoP: true };
 const tokenEndpoint = 'https://sts.test/connect/token';
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 interface DecodedProof {
   header: { typ: string; alg: string; jwk: JsonWebKey };
@@ -167,6 +169,20 @@ describe('DPoPService', () => {
     firstValueFrom(service.createProof(config, 'GET', url)).then(
       decodeAndVerify
     );
+  const setTime = (time: number): unknown =>
+    vi.spyOn(Date, 'now').mockReturnValue(time);
+  // lets the writes that the service does not wait for reach the key store
+  const flushKeyStore = (): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve));
+  // Another tab creates the key of another configuration, which deletes the keys unused for 30 days
+  const createKeyOfAnotherConfiguration = async (): Promise<void> => {
+    const stored = new Map(storage);
+
+    storage.clear(); // the storage is per configuration
+    await getThumbprint({ configId: 'configId2', useDPoP: true }, openTab());
+    storage.clear();
+    stored.forEach((value, key) => storage.set(key, value));
+  };
 
   describe('isEnabled', () => {
     it.each([{ configId: 'configId1' }, null])(
@@ -203,6 +219,71 @@ describe('DPoPService', () => {
 
       // Assert
       expect(result).toBe(true);
+    });
+  });
+
+  describe('isAccessTokenBound', () => {
+    it('should be false without a configuration', () => {
+      // Act
+      const result = service.isAccessTokenBound(null);
+
+      // Assert
+      expect(result).toBe(false);
+    });
+
+    it('should be false for a token the server did not bind', () => {
+      // Arrange
+      tokenType = 'Bearer';
+
+      // Act
+      const result = service.isAccessTokenBound(config);
+
+      // Assert
+      expect(result).toBe(false);
+    });
+
+    it.each(['DPoP', 'dpop'])(
+      'should be true for a token of type %s',
+      (type) => {
+        // Arrange
+        tokenType = type;
+
+        // Act
+        const result = service.isAccessTokenBound(config);
+
+        // Assert
+        expect(result).toBe(true);
+      }
+    );
+
+    it('should stay true when DPoP is turned off after the token was bound to the key', async () => {
+      // Arrange
+      await getProof('/a');
+
+      // Act
+      const result = service.isAccessTokenBound({ configId: 'configId1' });
+
+      // Assert
+      expect(result).toBe(true);
+    });
+
+    it('should stay true when Web Crypto is no longer available', () => {
+      // Arrange
+      cryptoAvailable = false;
+
+      // Act
+      const result = service.isAccessTokenBound(config);
+
+      // Assert
+      expect(result).toBe(true);
+    });
+
+    it('should be false for a configuration that never used DPoP, and so has no key', () => {
+      // Act
+      const result = service.isAccessTokenBound({ configId: 'configId1' });
+
+      // Assert
+      expect(result).toBe(false);
     });
   });
 
@@ -263,6 +344,80 @@ describe('DPoPService', () => {
 
       // Assert
       expect(second.payload.jti).not.toBe(first.payload.jti);
+    });
+
+    it('should fail with a clear error when Web Crypto is not available', async () => {
+      // Arrange
+      cryptoAvailable = false;
+
+      // Act
+      const proof = firstValueFrom(service.createProof(config, 'GET', '/a'));
+
+      // Assert
+      await expect(proof).rejects.toThrow('Web Crypto API is not available');
+    });
+
+    it('should write the time of the last use of the key once per hour only', async () => {
+      // Arrange
+      const touchSpy = vi.spyOn(TestBed.inject(DPoPKeyStoreService), 'touch');
+
+      setTime(100 * DAY);
+      await getProof('/a');
+      touchSpy.mockClear();
+
+      // Act
+      setTime(100 * DAY + HOUR - 1);
+      await getProof('/a');
+      await flushKeyStore();
+      const callsWithinTheHour = touchSpy.mock.calls.length;
+
+      setTime(100 * DAY + HOUR);
+      await getProof('/a');
+      await getProof('/a');
+      await flushKeyStore();
+
+      // Assert
+      expect(callsWithinTheHour).toBe(0);
+      expect(touchSpy).toHaveBeenCalledExactlyOnceWith(
+        storage.get('dpopKeyId'),
+        100 * DAY + HOUR
+      );
+    });
+
+    it('should not store again the key of a session that ended while the proof was signed', async () => {
+      // Arrange
+      const keyStore = TestBed.inject(DPoPKeyStoreService);
+
+      setTime(100 * DAY);
+      await getProof('/a');
+      const id = storage.get('dpopKeyId') as string;
+
+      setTime(101 * DAY);
+
+      // Act
+      const proof = getProof('/a');
+
+      service.deleteKey(config);
+      await proof;
+      await flushKeyStore();
+
+      // Assert
+      expect(await keyStore.get(id)).toBeUndefined();
+    });
+
+    it('should sign with a key kept in memory when the key store cannot be opened and holds no key yet', async () => {
+      // Arrange
+      (indexedDB as FakeIndexedDB).openError = new DOMException(
+        'failed',
+        'UnknownError'
+      );
+
+      // Act
+      const first = await getProof('/a');
+      const second = await getProof('/a');
+
+      // Assert
+      expect(second.header.jwk).toEqual(first.header.jwk);
     });
   });
 
@@ -343,6 +498,7 @@ describe('DPoPService', () => {
       const keyStore = TestBed.inject(DPoPKeyStoreService);
       const reloaded = TestBed.runInInjectionContext(() => new DPoPService());
 
+      vi.spyOn(keyStore, 'touch').mockRejectedValueOnce(new Error('write'));
       vi.spyOn(keyStore, 'get').mockRejectedValueOnce(new Error('read'));
 
       // Act & Assert
@@ -352,21 +508,139 @@ describe('DPoPService', () => {
       expect(await getThumbprint(config, reloaded)).toBe(thumbprint);
     });
 
-    it('should not use a key other than the stored one when getting it fails after storing', async () => {
+    it('should fail when the key store cannot be opened after a reload, and give the same key once it can', async () => {
       // Arrange
-      const keyStore = TestBed.inject(DPoPKeyStoreService);
+      const thumbprint = await getThumbprint();
+      const reloaded = openTab();
 
-      storage.set('dpopKeyId', 'id1');
-      const otherTab = await getThumbprint(config, openTab());
-
-      vi.spyOn(keyStore, 'get').mockResolvedValueOnce(undefined);
-      vi.spyOn(keyStore, 'isPersistent').mockRejectedValueOnce(
-        new Error('failed')
+      (indexedDB as FakeIndexedDB).openError = new DOMException(
+        'failed',
+        'UnknownError'
       );
 
-      // Act & Assert
-      await expect(getProof('/a')).rejects.toThrow('failed');
-      expect(await getThumbprint()).toBe(otherTab);
+      // Act
+      const failed = getThumbprint(config, reloaded);
+
+      // Assert
+      await expect(failed).rejects.toBeInstanceOf(DPoPKeyReadError);
+      (indexedDB as FakeIndexedDB).openError = null;
+      expect(await getThumbprint(config, reloaded)).toBe(thumbprint);
+    });
+
+    it('should read the key when the time of its last use cannot be written', async () => {
+      // Arrange
+      const thumbprint = await getThumbprint();
+      const keyStore = TestBed.inject(DPoPKeyStoreService);
+      const reloaded = TestBed.runInInjectionContext(() => new DPoPService());
+
+      vi.spyOn(keyStore, 'touch').mockRejectedValue(new Error('quota'));
+
+      // Act
+      const proof = await firstValueFrom(
+        reloaded.createProof(config, 'GET', '/a')
+      ).then(decodeAndVerify);
+      // Assert
+      const { crv, kty, x, y } = proof.header.jwk;
+
+      expect(await sha256(JSON.stringify({ crv, kty, x, y }))).toBe(thumbprint);
+    });
+
+    it('should be null when the key cannot be marked as used before the login', async () => {
+      // Arrange
+      await getThumbprint();
+      vi.spyOn(TestBed.inject(DPoPKeyStoreService), 'touch').mockRejectedValue(
+        new Error('quota')
+      );
+
+      // Act
+      const thumbprint = await getThumbprint();
+
+      // Assert
+      expect(thumbprint).toBeNull();
+    });
+
+    it('should use the stored key when the unused keys cannot be deleted', async () => {
+      // Arrange
+      vi.spyOn(
+        TestBed.inject(DPoPKeyStoreService),
+        'deleteUnusedSince'
+      ).mockRejectedValue(new Error('failed'));
+
+      // Act
+      const thumbprint = await getThumbprint();
+
+      // Assert
+      expect(thumbprint).not.toBeNull();
+      expect(await getThumbprint(config, openTab())).toBe(thumbprint);
+    });
+
+    it('should keep the key of a login that starts after a reload, long after the last use', async () => {
+      // Arrange
+      setTime(100 * DAY);
+      const thumbprint = await getThumbprint();
+
+      setTime(131 * DAY);
+
+      // Act
+      const result = await getThumbprint(config, openTab());
+
+      await createKeyOfAnotherConfiguration();
+
+      // Assert
+      expect(result).toBe(thumbprint);
+      expect(await getThumbprint(config, openTab())).toBe(thumbprint);
+    });
+
+    it('should keep the key of a login that starts in a page open since long before', async () => {
+      // Arrange
+      setTime(100 * DAY);
+      const thumbprint = await getThumbprint();
+
+      setTime(131 * DAY);
+
+      // Act
+      const result = await getThumbprint();
+
+      await createKeyOfAnotherConfiguration();
+
+      // Assert
+      expect(result).toBe(thumbprint);
+      expect(await getThumbprint(config, openTab())).toBe(thumbprint);
+    });
+
+    it('should store the key again when another tab deleted it as unused while the page was open', async () => {
+      // Arrange
+      setTime(100 * DAY);
+      const thumbprint = await getThumbprint();
+
+      setTime(131 * DAY);
+      await createKeyOfAnotherConfiguration();
+
+      // Act
+      const result = await getThumbprint();
+
+      // Assert
+      expect(result).toBe(thumbprint);
+      expect(await getThumbprint(config, openTab())).toBe(thumbprint);
+    });
+
+    it('should be the key another tab stored under the same id after this one was deleted as unused', async () => {
+      // Arrange
+      setTime(100 * DAY);
+      const thumbprint = await getThumbprint();
+
+      setTime(131 * DAY);
+      await createKeyOfAnotherConfiguration();
+      const otherTab = await getThumbprint(config, openTab());
+      // Act
+      const result = await getThumbprint();
+      const proof = await getProof('/a');
+      // Assert
+      const { crv, kty, x, y } = proof.header.jwk;
+
+      expect(otherTab).not.toBe(thumbprint);
+      expect(result).toBe(otherTab);
+      expect(await sha256(JSON.stringify({ crv, kty, x, y }))).toBe(otherTab);
     });
 
     it('should keep one key per configuration', async () => {
@@ -396,7 +670,65 @@ describe('DPoPService', () => {
 
       // Assert
       expect(storage.has('dpopKeyId')).toBe(false);
+      expect(storage.has('dpopStoredKeyId')).toBe(false);
       expect((await getProof('/a')).header.jwk).not.toEqual(first.header.jwk);
+    });
+
+    it('should delete the key from the key store', async () => {
+      // Arrange
+      await getProof('/a');
+      const id = storage.get('dpopKeyId') as string;
+
+      // Act
+      service.deleteKey(config);
+      await flushKeyStore();
+
+      // Assert
+      expect(await TestBed.inject(DPoPKeyStoreService).get(id)).toBeUndefined();
+    });
+
+    it('should warn when the stored key cannot be deleted', async () => {
+      // Arrange
+      const logWarningSpy = vi.spyOn(
+        TestBed.inject(LoggerService),
+        'logWarning'
+      );
+      const error = new Error('failed');
+
+      await getProof('/a');
+      vi.spyOn(TestBed.inject(DPoPKeyStoreService), 'delete').mockRejectedValue(
+        error
+      );
+
+      // Act
+      service.deleteKey(config);
+      await flushKeyStore();
+
+      // Assert
+      expect(logWarningSpy).toHaveBeenCalledExactlyOnceWith(
+        config,
+        'DPoP: could not delete the key',
+        error
+      );
+    });
+
+    it('should not warn about the key store for a key that was kept in memory', async () => {
+      // Arrange
+      const logWarningSpy = vi.spyOn(
+        TestBed.inject(LoggerService),
+        'logWarning'
+      );
+
+      indexedDB = undefined;
+      await getProof('/a');
+      logWarningSpy.mockClear();
+
+      // Act
+      service.deleteKey(config);
+      await flushKeyStore();
+
+      // Assert
+      expect(logWarningSpy).not.toHaveBeenCalled();
     });
 
     it('should do nothing without a key', () => {
@@ -516,17 +848,21 @@ describe('DPoPService', () => {
       expect(next.payload.nonce).toBe('n2');
     });
 
-    it('should mark the stored key as used', async () => {
+    it('should keep the key of a session that requests tokens from being deleted as unused', async () => {
       // Arrange
-      const setSpy = vi.spyOn(TestBed.inject(DPoPKeyStoreService), 'set');
-
       vi.spyOn(dataService, 'postForResponse').mockReturnValue(tokenResponse());
+      setTime(100 * DAY);
+      const thumbprint = await getThumbprint();
 
       // Act
+      setTime(120 * DAY);
       await firstValueFrom(post());
+      await flushKeyStore();
 
       // Assert
-      await vi.waitFor(() => expect(setSpy).toHaveBeenCalledTimes(1));
+      setTime(140 * DAY);
+      await createKeyOfAnotherConfiguration();
+      expect(await getThumbprint(config, openTab())).toBe(thumbprint);
     });
 
     it('should not replace the key of another tab with a key that could not be stored', async () => {
@@ -536,13 +872,13 @@ describe('DPoPService', () => {
       storage.set('dpopKeyId', 'id1');
       const otherTab = await getThumbprint(config, openTab());
 
-      vi.spyOn(keyStore, 'get').mockResolvedValueOnce(undefined);
+      vi.spyOn(keyStore, 'touch').mockResolvedValueOnce(undefined);
       vi.spyOn(keyStore, 'getOrAdd').mockRejectedValueOnce(new Error('quota'));
       vi.spyOn(dataService, 'postForResponse').mockReturnValue(tokenResponse());
 
       // Act
       await firstValueFrom(post());
-      await new Promise((resolve) => setTimeout(resolve));
+      await flushKeyStore();
 
       // Assert
       expect(await getThumbprint(config, openTab())).toBe(otherTab);
@@ -676,7 +1012,7 @@ describe('DPoPService', () => {
       expect(payload.nonce).toBe('rs-nonce');
     });
 
-    it('should use no DPoP when the configuration does not', async () => {
+    it('should use no DPoP when the configuration never did', async () => {
       // Act
       const headers = await firstValueFrom(
         service.getAuthorizationHeaders(
@@ -689,6 +1025,58 @@ describe('DPoPService', () => {
 
       // Assert
       expect(headers).toEqual({ Authorization: 'Bearer token' });
+      expect(storage.has('dpopKeyId')).toBe(false);
+    });
+
+    it('should still send a bound token with a proof of its key when DPoP is turned off', async () => {
+      // Arrange
+      const bound = await getProof('/a');
+      // Act
+      const headers = await firstValueFrom(
+        service.getAuthorizationHeaders(
+          { configId: 'configId1' },
+          'GET',
+          'https://api.test/values',
+          'token'
+        )
+      );
+      // Assert
+      const { header, payload } = await decodeAndVerify(headers['DPoP']);
+
+      expect(headers['Authorization']).toBe('DPoP token');
+      expect(header.jwk).toEqual(bound.header.jwk);
+      expect(payload.ath).toBe(await sha256('token'));
+    });
+
+    it('should fail, and not send a bound token as a bearer token, when the proof cannot be signed', async () => {
+      // Arrange
+      cryptoAvailable = false;
+
+      // Act
+      const headers = firstValueFrom(
+        service.getAuthorizationHeaders(config, 'GET', '/a', 'token')
+      );
+
+      // Assert
+      await expect(headers).rejects.toThrow('Web Crypto API is not available');
+    });
+
+    it('should keep the key of a session that only sends requests to resources from being deleted as unused', async () => {
+      // Arrange
+      setTime(100 * DAY);
+      const thumbprint = await getThumbprint();
+
+      // Act
+      setTime(120 * DAY);
+      await firstValueFrom(
+        service.getAuthorizationHeaders(config, 'GET', '/a', 'token')
+      );
+      await flushKeyStore();
+
+      // Assert
+      setTime(140 * DAY);
+      await createKeyOfAnotherConfiguration();
+      expect(await getThumbprint(config, openTab())).toBe(thumbprint);
     });
   });
 
@@ -831,6 +1219,42 @@ describe('DPoPService', () => {
         )
       ).rejects.toBeInstanceOf(HttpErrorResponse);
       expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not send the token again, as a bearer token, when the session ended before the server asked for a nonce', async () => {
+      // Arrange
+      const send = createSend(
+        defer(() => {
+          tokenType = undefined; // the session ended while the request was on its way
+
+          return throwError(() => nonceError(401, 'rs-nonce'));
+        }),
+        of('ok')
+      );
+      // Act
+      const result = firstValueFrom(
+        service.sendToResource(config, 'GET', url, send, 'token')
+      );
+
+      // Assert
+      await expect(result).rejects.toBeInstanceOf(HttpErrorResponse);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not send a bound token when the proof cannot be signed', async () => {
+      // Arrange
+      const send = createSend(of('ok'));
+
+      cryptoAvailable = false;
+
+      // Act
+      const result = firstValueFrom(
+        service.sendToResource(config, 'GET', url, send, 'token')
+      );
+
+      // Assert
+      await expect(result).rejects.toThrow('Web Crypto API is not available');
+      expect(send).not.toHaveBeenCalled();
     });
 
     it('should send bearer tokens once, as they are', async () => {

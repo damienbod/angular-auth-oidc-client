@@ -9,6 +9,10 @@ sidebar_position: 14
 
 The library creates the key pair with the Web Crypto API, as _non-extractable_: the browser signs with the private key but never gives it out, not even to the application. The key pair is kept in IndexedDB, so that it survives reloads, and is deleted on logoff. Where IndexedDB is not available, the key is kept in memory: the session ends with a reload, and the authorization requests are sent without `dpop_jkt`, because the redirect of the login loses the key. The token requests still bind the tokens.
 
+Once a key is stored, the library does not replace it when IndexedDB fails: the tokens are bound to that key. The requests that need the key fail until it can be read again, and a refresh with the refresh token is tried again instead of ending the session.
+
+The key of a session that ended without a logoff is deleted once it was not used for 30 days. A key is used when it signs a proof, for a token request or for a request to a resource, and when a login starts.
+
 DPoP does not protect against script running in the page while it is open (cross-site scripting, a browser extension): that script can ask the browser to sign proofs. It protects against the use of a token elsewhere, and later.
 
 ## Configuration
@@ -43,6 +47,8 @@ DPoP needs the code flow: the tokens of the implicit flow come from the authoriz
 ## Server
 
 The Security Token Service must support DPoP for the client, as must every resource server in `secureRoutes`. Once the Security Token Service binds the tokens (`token_type` `DPoP`), the library sends them only with the `DPoP` scheme and a proof, never with the `Bearer` scheme, so a resource server that does not support DPoP rejects the requests.
+
+This also holds when `useDPoP` is turned off while a session has bound tokens: the access token is still sent with a proof. The next token request is sent without a proof, so a Security Token Service that bound the refresh token refuses it, and the user logs in again, then without DPoP. If a proof cannot be signed, the request fails: a bound token is not sent as a bearer token.
 
 The browser can only read the response headers that CORS exposes: when the Security Token Service or a resource server is on another origin, it must expose the `DPoP-Nonce` header (and `WWW-Authenticate` for the resource servers), with `Access-Control-Expose-Headers`, for the nonces to work.
 
@@ -79,4 +85,4 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
 };
 ```
 
-Each call to `getAuthorizationHeaders` creates a new proof: a proof is for one request only.
+Each call to `getAuthorizationHeaders` creates a new proof: a proof is for one request only. The observable fails when the proof of a bound token cannot be created, for example when the key cannot be read.
