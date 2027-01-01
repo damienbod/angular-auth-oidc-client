@@ -111,6 +111,10 @@ function interceptRequest(
     return next(req);
   }
 
+  if (req.headers.has('DPoP')) {
+    return next(req);
+  }
+
   if (deps.dpopService.isAccessTokenBound(matchingConfig)) {
     deps.loggerService.logDebug(
       matchingConfig,
