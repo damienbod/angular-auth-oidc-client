@@ -4,7 +4,13 @@ import { Injectable } from '@angular/core';
 export class JwkExtractor {
   extractJwk(
     keys: JsonWebKey[],
-    spec?: { kid?: string; use?: string; kty?: string; crv?: string },
+    spec?: {
+      kid?: string;
+      use?: string;
+      kty?: string;
+      crv?: string;
+      alg?: string;
+    },
     throwOnEmpty = true
   ): JsonWebKey[] {
     if (0 === keys.length) {
@@ -15,7 +21,8 @@ export class JwkExtractor {
       .filter((k) => (spec?.kid ? (k as any)['kid'] === spec.kid : true))
       .filter((k) => (spec?.use ? k['use'] === spec.use : true))
       .filter((k) => (spec?.kty ? k['kty'] === spec.kty : true))
-      .filter((k) => (spec?.crv ? k['crv'] === spec.crv : true));
+      .filter((k) => (spec?.crv ? k['crv'] === spec.crv : true))
+      .filter((k) => (spec?.alg ? k['alg'] === spec.alg : true));
 
     if (foundKeys.length === 0 && throwOnEmpty) {
       throw JwkExtractorNoMatchingKeysError;

@@ -13,6 +13,7 @@ import {
   getImportAlg,
   getVerifyAlg,
   isEd25519Alg,
+  isMlDsaAlg,
 } from './token-validation.helper';
 
 // http://openid.net/specs/openid-connect-implicit-1_0.html
@@ -76,6 +77,9 @@ export class TokenValidationService {
     'PS512',
     'EdDSA',
     'Ed25519',
+    'ML-DSA-44',
+    'ML-DSA-65',
+    'ML-DSA-87',
   ];
 
   private readonly tokenHelperService = inject(TokenHelperService);
@@ -466,17 +470,20 @@ export class TokenValidationService {
 
     const kty = alg2kty(alg);
     const crv = isEd25519Alg(alg) ? 'Ed25519' : undefined;
+    // RFC 9964: an AKP key requires alg, and it has to match the alg of the token
+    const keyAlg = isMlDsaAlg(alg) ? alg : undefined;
+    const spec = { kty, crv, alg: keyAlg };
     const use = 'sig';
 
     try {
       foundKeys = kid
-        ? this.jwkExtractor.extractJwk(keys, { kid, kty, crv, use }, false)
-        : this.jwkExtractor.extractJwk(keys, { kty, crv, use }, false);
+        ? this.jwkExtractor.extractJwk(keys, { kid, ...spec, use }, false)
+        : this.jwkExtractor.extractJwk(keys, { ...spec, use }, false);
 
       if (foundKeys.length === 0) {
         foundKeys = kid
-          ? this.jwkExtractor.extractJwk(keys, { kid, kty, crv })
-          : this.jwkExtractor.extractJwk(keys, { kty, crv });
+          ? this.jwkExtractor.extractJwk(keys, { kid, ...spec })
+          : this.jwkExtractor.extractJwk(keys, spec);
       }
 
       key = foundKeys[0];
@@ -525,11 +532,11 @@ export class TokenValidationService {
         }
       }),
       catchError((error: unknown) => {
-        if (!isEd25519Alg(alg)) {
+        if (!isEd25519Alg(alg) && !isMlDsaAlg(alg)) {
           throw error;
         }
 
-        // e.g. the browser does not support Ed25519 in WebCrypto
+        // e.g. the browser does not support Ed25519 or ML-DSA in WebCrypto
         this.loggerService.logWarning(
           configuration,
           `could not verify id_token signature with alg ${alg}`,
@@ -574,9 +581,12 @@ export class TokenValidationService {
 
     // 'sha256' 'sha384' 'sha512'
     // EdDSA (Ed25519) uses SHA-512, see OpenID Connect Core 1.0 errata set 2
+    // ML-DSA uses SHAKE256 with 64 bytes of output, see OpenID Connect Token Hash Algorithm Implementer's Guide
     let sha = 'SHA-256';
 
-    if (idTokenAlg.includes('384')) {
+    if (isMlDsaAlg(idTokenAlg)) {
+      sha = 'SHAKE256';
+    } else if (idTokenAlg.includes('384')) {
       sha = 'SHA-384';
     } else if (idTokenAlg.includes('512') || isEd25519Alg(idTokenAlg)) {
       sha = 'SHA-512';

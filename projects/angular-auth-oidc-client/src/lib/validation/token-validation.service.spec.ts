@@ -925,6 +925,192 @@ describe('TokenValidationService', () => {
         ).rejects.toThrow('import failed');
       });
     });
+
+    describe('ML-DSA (RFC 9964)', () => {
+      const configuration = { configId: 'configId1' };
+      const algs = ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'];
+      const encode = (value: object): string =>
+        base64url.stringify(new TextEncoder().encode(JSON.stringify(value)), {
+          pad: false,
+        });
+      let subtle: SubtleCrypto;
+
+      async function createKey(
+        alg: string,
+        kid: string
+      ): Promise<{ privateKey: CryptoKey; publicJwk: JsonWebKey }> {
+        const keyPair = (await subtle.generateKey({ name: alg }, true, [
+          'sign',
+          'verify',
+        ])) as CryptoKeyPair;
+
+        return {
+          privateKey: keyPair.privateKey,
+          publicJwk: {
+            ...(await subtle.exportKey('jwk', keyPair.publicKey)),
+            kid,
+            use: 'sig',
+          } as JsonWebKey,
+        };
+      }
+
+      async function signIdToken(
+        header: { alg: string; kid?: string },
+        privateKey: CryptoKey,
+        signingAlg = header.alg
+      ): Promise<string> {
+        const signingInput = `${encode(header)}.${encode({ sub: '123456' })}`;
+        const signature = await subtle.sign(
+          { name: signingAlg },
+          privateKey,
+          new TextEncoder().encode(signingInput)
+        );
+
+        return `${signingInput}.${base64url.stringify(new Uint8Array(signature), { pad: false })}`;
+      }
+
+      function validate(
+        idToken: string,
+        header: object,
+        keys: object[]
+      ): Promise<boolean> {
+        const [encodedHeader, payload, signature] = idToken.split('.');
+
+        vi.spyOn(tokenHelperService, 'getHeaderFromToken').mockReturnValue(
+          header
+        );
+        vi.spyOn(
+          tokenHelperService,
+          'getSigningInputFromToken'
+        ).mockReturnValue(`${encodedHeader}.${payload}`);
+        vi.spyOn(tokenHelperService, 'getSignatureFromToken').mockReturnValue(
+          signature
+        );
+
+        return firstValueFrom(
+          tokenValidationService.validateSignatureIdToken(
+            idToken,
+            { keys },
+            configuration
+          )
+        );
+      }
+
+      beforeEach(() => {
+        subtle = TestBed.inject(CryptoService).getCrypto().subtle;
+      });
+
+      it.each(algs)(
+        'should return true for a valid %s signature with and without kid',
+        async (alg) => {
+          // Arrange
+          const { privateKey, publicJwk } = await createKey(alg, 'key-1');
+          const withKid = { alg, kid: 'key-1' };
+          const withoutKid = { alg };
+          // Act
+          const results = [
+            await validate(await signIdToken(withKid, privateKey), withKid, [
+              publicJwk,
+            ]),
+            await validate(
+              await signIdToken(withoutKid, privateKey),
+              withoutKid,
+              [publicJwk]
+            ),
+          ];
+
+          // Assert
+          expect(publicJwk.kty).toEqual('AKP');
+          expect(results).toEqual([true, true]);
+        }
+      );
+
+      it('should skip AKP keys with another alg when there is no kid', async () => {
+        // Arrange
+        const header = { alg: 'ML-DSA-65' };
+        const other = await createKey('ML-DSA-44', 'key-1');
+        const { privateKey, publicJwk } = await createKey(header.alg, 'key-2');
+        const idToken = await signIdToken(header, privateKey);
+        // Act
+        const result = await validate(idToken, header, [
+          other.publicJwk,
+          publicJwk,
+        ]);
+
+        // Assert
+        expect(result).toBe(true);
+      });
+
+      it('should return false if the alg of the token is not the alg of the key', async () => {
+        // Arrange
+        const header = { alg: 'ML-DSA-65', kid: 'key-1' };
+        const { privateKey, publicJwk } = await createKey('ML-DSA-44', 'key-1');
+        const idToken = await signIdToken(header, privateKey, 'ML-DSA-44');
+        // Act
+        const result = await validate(idToken, header, [publicJwk]);
+
+        // Assert
+        expect(result).toBe(false);
+      });
+
+      it('should return false if the key has no alg', async () => {
+        // Arrange
+        const header = { alg: 'ML-DSA-65', kid: 'key-1' };
+        const { privateKey, publicJwk } = await createKey(header.alg, 'key-1');
+        const idToken = await signIdToken(header, privateKey);
+        // Act
+        const result = await validate(idToken, header, [
+          { ...publicJwk, alg: undefined },
+        ]);
+
+        // Assert
+        expect(result).toBe(false);
+      });
+
+      it('should return false for a tampered payload and for the key of someone else', async () => {
+        // Arrange
+        const header = { alg: 'ML-DSA-65', kid: 'key-1' };
+        const { privateKey, publicJwk } = await createKey(header.alg, 'key-1');
+        const other = await createKey(header.alg, 'key-1');
+        const idToken = await signIdToken(header, privateKey);
+        const [encodedHeader, , signature] = idToken.split('.');
+        const tampered = `${encodedHeader}.${encode({ sub: 'attacker' })}.${signature}`;
+        // Act
+        const results = [
+          await validate(tampered, header, [publicJwk]),
+          await validate(idToken, header, [other.publicJwk]),
+        ];
+
+        // Assert
+        expect(results).toEqual([false, false]);
+      });
+
+      it('should return false and log a warning if the browser does not support ML-DSA', async () => {
+        // Arrange
+        const header = { alg: 'ML-DSA-65', kid: 'key-1' };
+        const { privateKey, publicJwk } = await createKey(header.alg, 'key-1');
+        const idToken = await signIdToken(header, privateKey);
+        const logWarningSpy = vi.spyOn(loggerService, 'logWarning');
+
+        vi.spyOn(
+          jwkWindowCryptoService,
+          'importVerificationKey'
+        ).mockRejectedValue(
+          new DOMException('Unrecognized name.', 'NotSupportedError')
+        );
+
+        // Act
+        const result = await validate(idToken, header, [publicJwk]);
+
+        // Assert
+        expect(result).toBe(false);
+        expect(logWarningSpy).toHaveBeenCalledWith(
+          configuration,
+          'could not verify id_token signature with alg ML-DSA-65',
+          expect.anything()
+        );
+      });
+    });
   });
 
   describe('validateIdTokenAtHash', () => {
@@ -1022,6 +1208,37 @@ describe('TokenValidationService', () => {
 
           // Assert
           expect(result).toBe(true);
+        }
+      );
+    });
+
+    describe('ML-DSA', () => {
+      // Example of the OpenID Connect Token Hash Algorithm Implementer's Guide
+      const accessToken =
+        'YmJiZTAwYmYtMzgyOC00NzhkLTkyOTItNjJjNDM3MGYzOWIy9sFhvH8K_x8UIHj1osisS57f5DduL';
+
+      it.each(['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'])(
+        'should use SHAKE256 with 64 bytes of output for %s',
+        async (alg) => {
+          // Arrange
+          const validate = (atHash: string): Promise<boolean> =>
+            firstValueFrom(
+              tokenValidationService.validateIdTokenAtHash(
+                accessToken,
+                atHash,
+                alg,
+                { configId: 'configId1' }
+              )
+            );
+          // Act
+          const shake256Result = await validate(
+            'sB_U72jyb0WgtX8TsVoqJnm6CD295W9gfSDRxkilB3I'
+          );
+          const sha256Result = await validate('xsZZrUssMXjL3FBlzoSh2g');
+
+          // Assert
+          expect(shake256Result).toBe(true);
+          expect(sha256Result).toBe(false);
         }
       );
     });

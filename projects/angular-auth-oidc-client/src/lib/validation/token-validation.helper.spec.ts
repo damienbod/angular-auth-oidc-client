@@ -231,3 +231,25 @@ describe('getImportAlg for RSA-PSS', () => {
     expect(getImportAlg(alg)).toEqual({ name: 'RSA-PSS', hash });
   });
 });
+
+describe('ML-DSA (RFC 9964)', () => {
+  it.each(['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'])(
+    'should map %s to an AKP key and the WebCrypto algorithm of the same name',
+    (alg) => {
+      // Act & Assert
+      expect(alg2kty(alg)).toEqual('AKP');
+      expect(getImportAlg(alg)).toEqual({ name: alg });
+      expect(getVerifyAlg(alg)).toEqual({ name: alg });
+    }
+  );
+
+  it.each(['ML-DSA', 'ML-DSA-446', 'ML-KEM-768'])(
+    'should not accept %s',
+    (alg) => {
+      // Act & Assert
+      expect(() => alg2kty(alg)).toThrow();
+      expect(getImportAlg(alg)).toBe(null);
+      expect(getVerifyAlg(alg)).toBe(null);
+    }
+  );
+});

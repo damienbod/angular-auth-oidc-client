@@ -44,6 +44,8 @@ export function getVerifyAlg(
       } else {
         return null;
       }
+    case 'M':
+      return isMlDsaAlg(alg) ? { name: alg } : null;
     default:
       return null;
   }
@@ -61,6 +63,12 @@ export function alg2kty(alg: string): string {
       } else {
         return 'EC';
       }
+
+    case 'M':
+      if (isMlDsaAlg(alg)) {
+        return 'AKP';
+      }
+      throw new Error('Cannot infer kty from alg: ' + alg);
 
     default:
       throw new Error('Cannot infer kty from alg: ' + alg);
@@ -126,6 +134,8 @@ export function getImportAlg(
       } else {
         return null;
       }
+    case 'M':
+      return isMlDsaAlg(alg) ? { name: alg } : null;
     default:
       return null;
   }
@@ -134,4 +144,9 @@ export function getImportAlg(
 // 'EdDSA' (RFC 8037) and the fully-specified 'Ed25519' (RFC 9864)
 export function isEd25519Alg(alg: string): boolean {
   return alg === 'EdDSA' || alg === 'Ed25519';
+}
+
+// ML-DSA (FIPS 204) for JOSE, RFC 9964
+export function isMlDsaAlg(alg: string): boolean {
+  return alg === 'ML-DSA-44' || alg === 'ML-DSA-65' || alg === 'ML-DSA-87';
 }

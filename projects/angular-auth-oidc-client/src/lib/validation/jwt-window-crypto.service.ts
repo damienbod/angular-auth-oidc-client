@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { from, Observable } from 'rxjs';
+import { from, Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CryptoService } from '../utils/crypto/crypto.service';
+import { shake256 } from '../utils/crypto/shake256';
 
 @Injectable({ providedIn: 'root' })
 export class JwtWindowCryptoService {
@@ -32,6 +33,11 @@ export class JwtWindowCryptoService {
     algorithm = 'SHA-256'
   ): Observable<string> {
     const msgBuffer: Uint8Array = new TextEncoder().encode(valueToHash);
+
+    // SHAKE256 is not available as a WebCrypto digest in browsers
+    if (algorithm === 'SHAKE256') {
+      return of(this.toHashString(Array.from(shake256(msgBuffer, 64))));
+    }
 
     return from(
       this.cryptoService.getCrypto().subtle.digest(algorithm, msgBuffer)

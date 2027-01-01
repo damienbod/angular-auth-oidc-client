@@ -284,6 +284,8 @@ When the application is not running in a browser (for example during SSR), `star
 
 The id_token signature is validated with the keys from the `jwks_uri` using WebCrypto. Supported `alg` values are `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512`, `ES256`, `ES384`, `EdDSA` and its fully-specified form `Ed25519` (RFC 9864), both for keys with `kty` `OKP` and `crv` `Ed25519`. EdDSA requires a browser that supports Ed25519 in WebCrypto (Chrome/Edge 137+, Firefox 129+, Safari 17+); in other browsers the signature validation fails and a warning is logged.
 
+`ML-DSA-44`, `ML-DSA-65` and `ML-DSA-87` (RFC 9964) are supported for keys with `kty` `AKP` and the same `alg` as the token. They require a browser that supports ML-DSA in WebCrypto. Not all current browsers do; without it, the signature validation fails and a warning is logged. If the id_token has an `at_hash`, it is validated with SHAKE256 (64 bytes of output), as described in the [OpenID Connect Token Hash Algorithm Implementer's Guide](https://openid.net/specs/openid-connect-token-hash-algorithms-1_0.html).
+
 ## Config Values
 
 ### `configId`
