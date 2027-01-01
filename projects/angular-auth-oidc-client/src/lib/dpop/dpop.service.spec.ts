@@ -1,20 +1,23 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import {
   HttpErrorResponse,
   HttpHeaders,
   HttpResponse,
 } from '@angular/common/http';
+import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { base64url } from 'rfc4648';
 import { mockProvider } from '../../test/auto-mock';
+import { FakeIndexedDB, stubIndexedDB } from '../../test/fake-indexed-db';
 import { DataService } from '../api/data.service';
 import { AuthStateService } from '../auth-state/auth-state.service';
 import { OpenIdConfiguration } from '../config/openid-configuration';
 import { LoggerService } from '../logging/services/logger.service';
 import { StoragePersistenceService } from '../storage/storage-persistence.service';
 import { CryptoService } from '../utils/crypto/crypto.service';
+import { DPoPKeyStoreService } from './dpop-key-store.service';
 import { DPoPService } from './dpop.service';
 
 const subtle = globalThis.crypto.subtle;
@@ -92,11 +95,15 @@ describe('DPoPService', () => {
   let storage: Map<string, unknown>;
   let tokenType: string | undefined;
   let cryptoAvailable: boolean;
+  let indexedDB: FakeIndexedDB | undefined;
+  let restoreIndexedDB: () => void;
 
   beforeEach(() => {
     storage = new Map();
     tokenType = 'DPoP';
     cryptoAvailable = true;
+    indexedDB = new FakeIndexedDB();
+    restoreIndexedDB = stubIndexedDB(() => indexedDB);
 
     TestBed.configureTestingModule({
       providers: [
@@ -140,6 +147,16 @@ describe('DPoPService', () => {
     authStateService = TestBed.inject(AuthStateService);
   });
 
+  afterEach(() => {
+    restoreIndexedDB();
+  });
+
+  // Another tab, or the page after a reload: new instances, with the same storage and IndexedDB
+  const openTab = (): DPoPService =>
+    Injector.create({
+      providers: [DPoPKeyStoreService, DPoPService],
+      parent: TestBed.inject(Injector),
+    }).get(DPoPService);
   const getThumbprint = (
     configuration = config,
     from = service
@@ -269,15 +286,67 @@ describe('DPoPService', () => {
       expect(thumbprint).toMatch(/^[A-Za-z0-9_-]{43}$/);
     });
 
-    it('should keep the key across instances, like a reload', async () => {
+    it('should keep the key after a reload', async () => {
       // Arrange
       const thumbprint = await getThumbprint();
-      const reloaded = TestBed.runInInjectionContext(() => new DPoPService());
       // Act
-      const result = await getThumbprint(config, reloaded);
+      const result = await getThumbprint(config, openTab());
 
       // Assert
       expect(result).toBe(thumbprint);
+    });
+
+    it('should be the same in two tabs that create the key at the same time', async () => {
+      // Arrange
+      storage.set('dpopKeyId', 'id1');
+
+      // Act
+      const [first, second] = await Promise.all([
+        getThumbprint(config, openTab()),
+        getThumbprint(config, openTab()),
+      ]);
+
+      // Assert
+      expect(first).not.toBeNull();
+      expect(second).toBe(first);
+    });
+
+    it('should be null when the key is in memory only, since the redirect of the login loses it', async () => {
+      // Arrange
+      indexedDB = undefined;
+
+      // Act
+      const thumbprint = await getThumbprint();
+
+      // Assert
+      expect(thumbprint).toBeNull();
+    });
+
+    it('should be null when the key could not be stored', async () => {
+      // Arrange
+      vi.spyOn(
+        TestBed.inject(DPoPKeyStoreService),
+        'getOrAdd'
+      ).mockRejectedValue(new Error('quota'));
+
+      // Act
+      const thumbprint = await getThumbprint();
+
+      // Assert
+      expect(thumbprint).toBeNull();
+    });
+
+    it('should fail when the key cannot be read, and give the same key once it can', async () => {
+      // Arrange
+      const thumbprint = await getThumbprint();
+      const keyStore = TestBed.inject(DPoPKeyStoreService);
+      const reloaded = TestBed.runInInjectionContext(() => new DPoPService());
+
+      vi.spyOn(keyStore, 'get').mockRejectedValueOnce(new Error('read'));
+
+      // Act & Assert
+      await expect(getThumbprint(config, reloaded)).rejects.toThrow('read');
+      expect(await getThumbprint(config, reloaded)).toBe(thumbprint);
     });
 
     it('should keep one key per configuration', async () => {
@@ -390,6 +459,24 @@ describe('DPoPService', () => {
       expect(retried.payload.nonce).toBe('as-nonce');
     });
 
+    it('should use the last nonce when the same request is subscribed again', async () => {
+      // Arrange
+      const postSpy = vi
+        .spyOn(dataService, 'postForResponse')
+        .mockReturnValueOnce(tokenResponse('next-nonce'))
+        .mockReturnValueOnce(tokenResponse());
+      const request$ = post();
+
+      // Act
+      await firstValueFrom(request$);
+      await firstValueFrom(request$);
+
+      // Assert
+      const second = await readProof(postSpy.mock.calls[1][3]);
+
+      expect(second.payload.nonce).toBe('next-nonce');
+    });
+
     it('should send the request again only once', async () => {
       // Arrange
       const postSpy = vi
@@ -498,6 +585,26 @@ describe('DPoPService', () => {
       expect(payload.ath).toBe(await sha256('token'));
     });
 
+    it('should use the last nonce when the headers are subscribed again', async () => {
+      // Arrange
+      const headers$ = service.getAuthorizationHeaders(
+        config,
+        'GET',
+        'https://api.test/values',
+        'token'
+      );
+
+      await firstValueFrom(headers$);
+      service.handleResourceNonce(nonceError(401, 'rs-nonce'));
+
+      // Act
+      const headers = await firstValueFrom(headers$);
+      // Assert
+      const { payload } = await decodeAndVerify(headers['DPoP']);
+
+      expect(payload.nonce).toBe('rs-nonce');
+    });
+
     it('should use no DPoP when the configuration does not', async () => {
       // Act
       const headers = await firstValueFrom(
@@ -570,6 +677,27 @@ describe('DPoPService', () => {
       // Assert
       expect(await getNextNonce(`${url}/2`)).toBe('rs-nonce');
       expect(await getNextNonce('https://other.test/a')).toBeUndefined();
+    });
+
+    it('should keep the nonce of the response to the second request', async () => {
+      // Arrange
+      const send = createSend(
+        throwError(() => nonceError(401, 'n1')),
+        of(
+          new HttpResponse({
+            url,
+            headers: new HttpHeaders({ 'DPoP-Nonce': 'n2' }),
+          })
+        )
+      );
+
+      // Act
+      await firstValueFrom(
+        service.sendToResource(config, 'GET', url, send, 'token')
+      );
+
+      // Assert
+      expect(await getNextNonce(url)).toBe('n2');
     });
 
     it('should keep the nonces of the resource servers apart from the one of the authorization server', async () => {

@@ -32,6 +32,42 @@ export class DPoPKeyStoreService {
     );
   }
 
+  /** Whether the keys survive a reload, or a redirect to the authorization server: not when they are in memory. */
+  async isPersistent(): Promise<boolean> {
+    return !!(await this.open());
+  }
+
+  /**
+   * Stores the record unless there is one for the id, and returns the stored one. The check and the write share one
+   * transaction, which IndexedDB serializes across tabs: tabs that create a key at the same time get the same key.
+   */
+  async getOrAdd(id: string, record: DPoPKeyRecord): Promise<DPoPKeyRecord> {
+    const database = await this.open();
+
+    if (!database) {
+      const existing = this.memory.get(id) ?? record;
+
+      this.memory.set(id, existing);
+
+      return existing;
+    }
+
+    return new Promise<DPoPKeyRecord>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, 'readwrite');
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get(id);
+
+      request.onsuccess = (): void => {
+        if (!request.result) {
+          store.add(record, id);
+        }
+      };
+      transaction.oncomplete = (): void => resolve(request.result ?? record);
+      transaction.onerror = (): void => reject(transaction.error);
+      transaction.onabort = (): void => reject(transaction.error);
+    });
+  }
+
   async set(id: string, record: DPoPKeyRecord): Promise<void> {
     const database = await this.open();
 
@@ -96,15 +132,16 @@ export class DPoPKeyStoreService {
   private open(): Promise<IDBDatabase | null> {
     if (!this.database) {
       this.database = new Promise((resolve) => {
-        const indexedDB = this.document.defaultView?.indexedDB;
-
-        if (!indexedDB) {
-          resolve(null);
-
-          return;
-        }
-
         try {
+          // the property itself throws where storage is denied, e.g. in a sandboxed frame
+          const indexedDB = this.document.defaultView?.indexedDB;
+
+          if (!indexedDB) {
+            resolve(null);
+
+            return;
+          }
+
           const request = indexedDB.open(DATABASE_NAME, 1);
 
           request.onupgradeneeded = (): void => {

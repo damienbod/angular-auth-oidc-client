@@ -32,6 +32,21 @@ export class DataService {
     return this.httpClient.get<T>(url, { headers, params });
   }
 
+  getForResponse<T>(
+    url: string,
+    config: OpenIdConfiguration,
+    customHeaders?: HttpHeaders
+  ): Observable<HttpResponse<T>> {
+    const headers = this.prepareHeaders(undefined, customHeaders);
+    const params = this.prepareParams(config);
+
+    return this.httpClient.get<T>(url, {
+      headers,
+      params,
+      observe: 'response',
+    });
+  }
+
   post<T>(
     url: string,
     body: unknown,

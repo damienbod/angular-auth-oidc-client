@@ -222,16 +222,19 @@ export class UserService {
           currentConfiguration,
           'GET',
           userInfoEndpoint,
+          // the full response, for the nonce in its headers
           (headers) =>
-            this.oidcDataService.get(
+            this.oidcDataService.getForResponse(
               userInfoEndpoint,
               currentConfiguration,
-              undefined,
               new HttpHeaders(headers)
             ),
           token
         )
-        .pipe(retry(2));
+        .pipe(
+          map((response) => response.body),
+          retry(2)
+        );
     }
 
     return this.oidcDataService

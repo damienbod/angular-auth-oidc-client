@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
+import { HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { skip } from 'rxjs/operators';
@@ -789,7 +790,7 @@ describe('User Service', () => {
       );
     });
 
-    it('should send a DPoP-bound access token with the DPoP scheme and a proof', async () => {
+    it('should send a DPoP-bound access token with the DPoP scheme and a proof, and give the full response to the DPoP service', async () => {
       // Arrange
       const dpopService = TestBed.inject(DPoPService);
 
@@ -802,12 +803,22 @@ describe('User Service', () => {
         .mockImplementation((_config, _method, _url, send) =>
           send({ Authorization: 'DPoP accessToken', DPoP: 'proof' })
         );
-      const getSpy = mockUserInfoResponse(of(DUMMY_USER_DATA));
+      const response = new HttpResponse({ body: DUMMY_USER_DATA });
+      const getSpy = vi
+        .spyOn(dataService, 'getForResponse')
+        .mockReturnValue(of(response));
+
+      mockStoredValues({
+        authWellKnownEndPoints: { userInfoEndpoint: 'userInfoEndpoint' },
+      });
 
       // Act
-      await getUserDataFromServer();
-
+      const result = await getUserDataFromServer();
       // Assert
+      const sent$ = sendSpy.mock.results[0].value as Observable<unknown>;
+
+      expect(await firstValueFrom(sent$)).toBe(response);
+      expect(result).toEqual(DUMMY_USER_DATA);
       expect(sendSpy).toHaveBeenCalledWith(
         expect.objectContaining({ configId: 'configId1' }),
         'GET',
@@ -816,9 +827,8 @@ describe('User Service', () => {
         'accessToken'
       );
 
-      const headers = getSpy.mock.calls[0][3];
+      const headers = getSpy.mock.calls[0][2];
 
-      expect(getSpy.mock.calls[0][2]).toBeUndefined();
       expect(headers?.get('Authorization')).toBe('DPoP accessToken');
       expect(headers?.get('DPoP')).toBe('proof');
     });

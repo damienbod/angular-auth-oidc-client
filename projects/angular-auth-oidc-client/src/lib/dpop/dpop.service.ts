@@ -34,6 +34,8 @@ interface DPoPKey {
   keyPair: CryptoKeyPair;
   jwk: { crv: string; kty: string; x: string; y: string };
   thumbprint: string;
+  /** Whether the key is stored, and so survives the redirect to the authorization server. */
+  persisted: boolean;
 }
 
 /**
@@ -98,7 +100,8 @@ export class DPoPService {
 
   /**
    * The JWK SHA-256 thumbprint of the DPoP public key, sent as `dpop_jkt` to bind the authorization code to the key,
-   * or `null` when DPoP is not used.
+   * or `null` when DPoP is not used. Also `null` when the key could not be stored: it would be lost in the redirect
+   * of the login, and the code bound to it could not be redeemed. The tokens are then bound by the token request only.
    */
   getKeyThumbprint(
     configuration: OpenIdConfiguration
@@ -108,7 +111,7 @@ export class DPoPService {
     }
 
     return defer(() => from(this.getKey(configuration))).pipe(
-      map((key) => key.thumbprint)
+      map((key) => (key.persisted ? key.thumbprint : null))
     );
   }
 
@@ -140,9 +143,12 @@ export class DPoPService {
 
     const nonceKey = `as:${this.getOrigin(url)}`;
     const post = (): Observable<T> =>
-      this.createProof(configuration, 'POST', url, {
-        nonce: this.nonces.get(nonceKey),
-      }).pipe(
+      // deferred, so that a retry reads the last nonce
+      defer(() =>
+        this.createProof(configuration, 'POST', url, {
+          nonce: this.nonces.get(nonceKey),
+        })
+      ).pipe(
         switchMap((proof) =>
           this.dataService.postForResponse<T>(
             url,
@@ -194,10 +200,13 @@ export class DPoPService {
       return of({ Authorization: `Bearer ${accessToken}` });
     }
 
-    return this.createProof(configuration, method, url, {
-      accessToken,
-      nonce: this.nonces.get(`rs:${this.getOrigin(url)}`),
-    }).pipe(
+    // deferred, so that a retry reads the last nonce
+    return defer(() =>
+      this.createProof(configuration, method, url, {
+        accessToken,
+        nonce: this.nonces.get(`rs:${this.getOrigin(url)}`),
+      })
+    ).pipe(
       map((proof) => ({
         Authorization: `${DPOP_TOKEN_TYPE} ${accessToken}`,
         [DPOP_PROOF_HEADER]: proof,
@@ -229,11 +238,6 @@ export class DPoPService {
     }
 
     return attempt().pipe(
-      tap((event: T) => {
-        if (event instanceof HttpResponseBase) {
-          this.handleResourceNonce(event);
-        }
-      }),
       catchError((error: unknown) => {
         if (
           error instanceof HttpErrorResponse &&
@@ -248,6 +252,12 @@ export class DPoPService {
         }
 
         return throwError(() => error);
+      }),
+      // after catchError, to also keep the nonce of the response to the second request
+      tap((event: T) => {
+        if (event instanceof HttpResponseBase) {
+          this.handleResourceNonce(event);
+        }
       })
     );
   }
@@ -322,18 +332,22 @@ export class DPoPService {
     configuration: OpenIdConfiguration,
     id: string
   ): Promise<DPoPKey> {
+    // A failed read does not mean that there is no key: a new one would replace the key the tokens are bound to
     const stored = await this.keyStore.get(id).catch((error) => {
-      this.loggerService.logWarning(
+      this.loggerService.logError(
         configuration,
         'DPoP: could not read the key',
         error
       );
 
-      return undefined;
+      throw error;
     });
 
     if (stored) {
-      return this.describeKey(stored.keyPair);
+      return this.describeKey(
+        stored.keyPair,
+        await this.keyStore.isPersistent()
+      );
     }
 
     this.loggerService.logDebug(configuration, 'DPoP: creating a new key');
@@ -347,16 +361,34 @@ export class DPoPService {
 
     await this.keyStore
       .deleteUnusedSince(now - KEY_MAX_IDLE_IN_MILLISECONDS)
-      .then(() => this.keyStore.set(id, { keyPair, lastUsedAt: now }))
       .catch((error) =>
         this.loggerService.logWarning(
           configuration,
-          'DPoP: could not store the key, it is lost on reload',
+          'DPoP: could not delete the unused keys',
           error
         )
       );
 
-    return this.describeKey(keyPair);
+    try {
+      // another tab may have stored its key in the meantime: that one is then used
+      const record = await this.keyStore.getOrAdd(id, {
+        keyPair,
+        lastUsedAt: now,
+      });
+
+      return await this.describeKey(
+        record.keyPair,
+        await this.keyStore.isPersistent()
+      );
+    } catch (error) {
+      this.loggerService.logWarning(
+        configuration,
+        'DPoP: could not store the key, it is lost on reload',
+        error
+      );
+
+      return this.describeKey(keyPair, false);
+    }
   }
 
   private keepKeyAlive(configuration: OpenIdConfiguration): void {
@@ -370,7 +402,10 @@ export class DPoPService {
       .catch(() => undefined);
   }
 
-  private async describeKey(keyPair: CryptoKeyPair): Promise<DPoPKey> {
+  private async describeKey(
+    keyPair: CryptoKeyPair,
+    persisted: boolean
+  ): Promise<DPoPKey> {
     const { crv, kty, x, y } = await this.getSubtle().exportKey(
       'jwk',
       keyPair.publicKey
@@ -382,6 +417,7 @@ export class DPoPService {
       keyPair,
       jwk,
       thumbprint: await this.hash(JSON.stringify(jwk)),
+      persisted,
     };
   }
 
