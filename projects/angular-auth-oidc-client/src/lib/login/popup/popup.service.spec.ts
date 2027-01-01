@@ -157,11 +157,15 @@ describe('PopUpService', () => {
             close: () => undefined,
           }) as Window
       );
-
       // Act
-      popUpService.openPopUp('url', {}, { configId: 'configId1' });
+      const popupOpened = popUpService.openPopUp(
+        'url',
+        {},
+        { configId: 'configId1' }
+      );
 
       // Assert
+      expect(popupOpened).toBe(true);
       expect(popupSpy).toHaveBeenCalledTimes(1);
 
       // Assert
@@ -262,11 +266,15 @@ describe('PopUpService', () => {
       const loggerSpy = vi
         .spyOn(loggerService, 'logError')
         .mockReturnValue(undefined);
-
       // Act
-      popUpService.openPopUp('url', { width: 100 }, { configId: 'configId1' });
+      const popupOpened = popUpService.openPopUp(
+        'url',
+        { width: 100 },
+        { configId: 'configId1' }
+      );
 
       // Assert
+      expect(popupOpened).toBe(false);
       expect(loggerSpy).toHaveBeenCalledTimes(1);
 
       // Assert
@@ -285,11 +293,15 @@ describe('PopUpService', () => {
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(true);
-
       // Act
-      popUpService.openPopUp('', {}, { configId: 'configId1' });
+      const popupOpened = popUpService.openPopUp(
+        '',
+        {},
+        { configId: 'configId1' }
+      );
 
       // Assert
+      expect(popupOpened).toBe(false);
       expect(loggerSpy).toHaveBeenCalledTimes(1);
 
       // Assert
@@ -307,11 +319,15 @@ describe('PopUpService', () => {
       const writeSpy = vi
         .spyOn(storagePersistenceService, 'write')
         .mockReturnValue(true);
-
       // Act
-      popUpService.openPopUp('url', {}, { configId: 'configId1' });
+      const popupOpened = popUpService.openPopUp(
+        'url',
+        {},
+        { configId: 'configId1' }
+      );
 
       // Assert
+      expect(popupOpened).toBe(false);
       expect(writeSpy).not.toHaveBeenCalled();
     });
 
