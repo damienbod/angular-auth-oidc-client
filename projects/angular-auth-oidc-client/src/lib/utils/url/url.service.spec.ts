@@ -1034,6 +1034,31 @@ describe('UrlService', () => {
       }
     );
 
+    it('should use the silentRenewUrl for a renew process when silentRenewRunning is false', () => {
+      // Arrange
+      vi.spyOn(flowsDataService, 'getCodeVerifier').mockReturnValue(
+        'codeverifier'
+      );
+      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockReturnValue(false);
+
+      // Act
+      const result = service.createBodyForCodeFlowCodeRequest(
+        'code',
+        {
+          clientId: 'clientId',
+          redirectUrl: 'redirectUrl',
+          silentRenewUrl: 'silentRenewUrl',
+        },
+        undefined,
+        true
+      );
+
+      // Assert
+      expect(result).toBe(
+        'grant_type=authorization_code&client_id=clientId&code_verifier=codeverifier&code=code&redirect_uri=silentRenewUrl'
+      );
+    });
+
     it('should return null if pkce is enabled and no code verifier is given', () => {
       // Arrange
       const customTokenParams = { foo: 'bar' };

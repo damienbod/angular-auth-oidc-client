@@ -785,6 +785,54 @@ describe('RefreshSessionService', () => {
       }
     );
 
+    it('should mark the silent renew as running again for a retry after a timeout', async () => {
+      // Arrange
+      arrangeIframeFlow(NEVER);
+      const allConfigs = [
+        {
+          configId: 'configId1',
+          silentRenewTimeoutInSeconds: 10,
+        },
+      ];
+      let isRunning = false;
+
+      vi.spyOn(flowsDataService, 'isSilentRenewRunning').mockImplementation(
+        () => isRunning
+      );
+      vi.spyOn(flowsDataService, 'setSilentRenewRunning').mockImplementation(
+        () => {
+          isRunning = true;
+        }
+      );
+      vi.spyOn(flowsDataService, 'resetSilentRenewRunning').mockImplementation(
+        () => {
+          isRunning = false;
+        }
+      );
+      const runningPerAttempt: boolean[] = [];
+
+      vi.spyOn(
+        refreshSessionIframeService,
+        'refreshSessionWithIframe'
+      ).mockImplementation(() => {
+        runningPerAttempt.push(isRunning);
+
+        return of(true);
+      });
+
+      // Act
+      const subscription = refreshSessionService
+        .forceRefreshSession(allConfigs[0], allConfigs)
+        .subscribe();
+
+      // first attempt times out after 10s, the retry starts 1s later
+      await vi.advanceTimersByTimeAsync(11_500);
+      subscription.unsubscribe();
+
+      // Assert
+      expect(runningPerAttempt).toEqual([true, true]);
+    });
+
     it('should throw an error when timeouts exhaust the max retry count', async () => {
       // Arrange
       arrangeIframeFlow(

@@ -210,7 +210,8 @@ describe('CodeFlowCallbackHandlerService', () => {
       );
     });
 
-    it('should call url service with custom token params', async () => {
+    it('should call url service with custom token params and the renew state', async () => {
+      // Arrange
       const urlServiceSpy = vi
         .spyOn(urlService, 'createBodyForCodeFlowCodeRequest')
         .mockReturnValue(null);
@@ -236,14 +237,22 @@ describe('CodeFlowCallbackHandlerService', () => {
 
       const postSpy = vi.spyOn(dataService, 'post').mockReturnValue(of({}));
 
+      // Act
       await firstValueFrom(
-        service.codeFlowCodeRequest({ code: 'foo' } as CallbackContext, config)
+        service.codeFlowCodeRequest(
+          { code: 'foo', isRenewProcess: true } as CallbackContext,
+          config
+        )
       );
 
+      // Assert
       expect(urlServiceSpy).toHaveBeenCalledTimes(1);
-      expect(urlServiceSpy).toHaveBeenCalledWith('foo', config, {
-        foo: 'bar',
-      });
+      expect(urlServiceSpy).toHaveBeenCalledWith(
+        'foo',
+        config,
+        { foo: 'bar' },
+        true
+      );
       expect(postSpy).toHaveBeenCalledTimes(1);
     });
 
