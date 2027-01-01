@@ -51,7 +51,7 @@ The browser can only read the response headers that CORS exposes: when the Secur
 The interceptor of the library sends the token to the `secureRoutes`. If you have your own interceptor, use `getAuthorizationHeaders` for the headers of a request, and `handleDPoPNonce` for the nonces. `getAuthorizationHeaders` does not check the `secureRoutes`: call it only for the requests to your API, otherwise the access token is sent to other servers too.
 
 ```ts
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { catchError, switchMap, tap, throwError } from 'rxjs';
@@ -65,15 +65,16 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
 
   const oidcSecurityService = inject(OidcSecurityService);
   const send = () => oidcSecurityService.getAuthorizationHeaders(req.method, req.urlWithParams).pipe(switchMap((headers) => next(req.clone({ setHeaders: headers }))));
+  const keepNonce = (response: unknown) => {
+    if (response instanceof HttpResponse || response instanceof HttpErrorResponse) {
+      oidcSecurityService.handleDPoPNonce(response);
+    }
+  };
 
   return send().pipe(
     catchError((error: unknown) => (error instanceof HttpErrorResponse && oidcSecurityService.handleDPoPNonce(error) ? send() : throwError(() => error))),
-    // after catchError, to also keep the nonce of the response to the second request
-    tap((event) => {
-      if (event instanceof HttpResponse) {
-        oidcSecurityService.handleDPoPNonce(event);
-      }
-    })
+    // after catchError, to also keep the nonce of the response, or error, of the second request
+    tap<HttpEvent<unknown>>({ next: keepNonce, error: keepNonce })
   );
 };
 ```
