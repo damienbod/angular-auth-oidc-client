@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   HttpHeaders,
+  HttpResponse,
   provideHttpClient,
   withInterceptorsFromDi,
 } from '@angular/common/http';
@@ -119,6 +120,33 @@ describe('DataService', () => {
 
       // Assert
       expect(req.request.params.get('ngsw-bypass')).toBe('');
+    });
+  });
+
+  describe('getForResponse', () => {
+    it('should send a GET request with the given headers and emit the full response', () => {
+      // Arrange
+      const url = 'testurl';
+      let response: HttpResponse<unknown> | undefined;
+
+      // Act
+      dataService
+        .getForResponse(
+          url,
+          { configId: 'configId1' },
+          new HttpHeaders({ Authorization: 'DPoP token' })
+        )
+        .subscribe((data) => (response = data));
+      const req = httpMock.expectOne(url);
+
+      req.flush('bodyData', { headers: { 'DPoP-Nonce': 'nonce' } });
+
+      // Assert
+      expect(req.request.method).toBe('GET');
+      expect(req.request.headers.get('Accept')).toBe('application/json');
+      expect(req.request.headers.get('Authorization')).toBe('DPoP token');
+      expect(response?.body).toBe('bodyData');
+      expect(response?.headers.get('DPoP-Nonce')).toBe('nonce');
     });
   });
 

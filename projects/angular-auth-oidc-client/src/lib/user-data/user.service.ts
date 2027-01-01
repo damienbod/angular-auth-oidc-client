@@ -1,8 +1,10 @@
+import { HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { map, retry, switchMap } from 'rxjs/operators';
 import { DataService } from '../api/data.service';
 import { OpenIdConfiguration } from '../config/openid-configuration';
+import { DPoPService } from '../dpop/dpop.service';
 import { LoggerService } from '../logging/services/logger.service';
 import { EventTypes } from '../public-events/event-types';
 import { PublicEventsService } from '../public-events/public-events.service';
@@ -27,6 +29,7 @@ export class UserService {
   private readonly tokenHelperService = inject(TokenHelperService);
   private readonly flowHelper = inject(FlowHelper);
   private readonly oidcDataService = inject(DataService);
+  private readonly dpopService = inject(DPoPService);
   private readonly storagePersistenceService = inject(
     StoragePersistenceService
   );
@@ -211,6 +214,27 @@ export class UserService {
       return throwError(
         () => new Error('authWellKnownEndpoints.userinfo_endpoint is undefined')
       );
+    }
+
+    if (this.dpopService.isAccessTokenBound(currentConfiguration)) {
+      return this.dpopService
+        .sendToResource(
+          currentConfiguration,
+          'GET',
+          userInfoEndpoint,
+          // the full response, for the nonce in its headers
+          (headers) =>
+            this.oidcDataService.getForResponse(
+              userInfoEndpoint,
+              currentConfiguration,
+              new HttpHeaders(headers)
+            ),
+          token
+        )
+        .pipe(
+          map((response) => response.body),
+          retry(2)
+        );
     }
 
     return this.oidcDataService

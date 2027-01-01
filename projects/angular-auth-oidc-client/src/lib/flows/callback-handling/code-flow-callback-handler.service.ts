@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable, of, throwError, timer } from 'rxjs';
 import { catchError, mergeMap, retryWhen, switchMap } from 'rxjs/operators';
-import { DataService, formUrlEncodedHeaders } from '../../api/data.service';
+import { formUrlEncodedHeaders } from '../../api/data.service';
 import { OpenIdConfiguration } from '../../config/openid-configuration';
+import { DPoPService } from '../../dpop/dpop.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
 import { UrlService } from '../../utils/url/url.service';
@@ -20,7 +21,7 @@ export class CodeFlowCallbackHandlerService {
   private readonly storagePersistenceService = inject(
     StoragePersistenceService
   );
-  private readonly dataService = inject(DataService);
+  private readonly dpopService = inject(DPoPService);
 
   // STEP 1 Code Flow
   codeFlowCallback(
@@ -101,8 +102,8 @@ export class CodeFlowCallbackHandlerService {
       config?.customParamsCodeRequest
     );
 
-    return this.dataService
-      .post(tokenEndpoint, bodyForCodeFlow, config, headers)
+    return this.dpopService
+      .postToTokenEndpoint(tokenEndpoint, bodyForCodeFlow, config, headers)
       .pipe(
         switchMap((response) => {
           if (response) {

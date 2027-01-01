@@ -5,6 +5,8 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { mockProvider } from '../../../test/auto-mock';
 import { createRetriableStream } from '../../../test/create-retriable-stream.helper';
 import { DataService } from '../../api/data.service';
+import { DPoPKeyReadError } from '../../dpop/dpop-key-read-error';
+import { DPoPService } from '../../dpop/dpop.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
 import { UrlService } from '../../utils/url/url.service';
@@ -89,6 +91,62 @@ describe('RefreshTokenCallbackHandlerService', () => {
       expect(httpHeaders.get('Content-Type')).toBe(
         'application/x-www-form-urlencoded'
       );
+    });
+
+    it('should post the refresh token through the DPoP service, which adds a proof when the config uses DPoP', async () => {
+      // Arrange
+      const postSpy = vi
+        .spyOn(TestBed.inject(DPoPService), 'postToTokenEndpoint')
+        .mockReturnValue(of({ token_type: 'DPoP' }));
+      const config = { configId: 'configId1', useDPoP: true };
+
+      vi.spyOn(storagePersistenceService, 'read').mockImplementation(
+        (...args: any[]) =>
+          args[0] === 'authWellKnownEndPoints'
+            ? { tokenEndpoint: 'tokenEndpoint' }
+            : undefined
+      );
+
+      // Act
+      const context = await firstValueFrom(
+        service.refreshTokensRequestTokens({} as CallbackContext, config)
+      );
+
+      // Assert
+      expect(postSpy).toHaveBeenCalledExactlyOnceWith(
+        'tokenEndpoint',
+        undefined,
+        config,
+        expect.any(HttpHeaders)
+      );
+      expect(context.authResult?.token_type).toBe('DPoP');
+    });
+
+    it('should try again when the DPoP key could not be read, which would otherwise end the session', async () => {
+      // Arrange
+      vi.spyOn(
+        TestBed.inject(DPoPService),
+        'postToTokenEndpoint'
+      ).mockReturnValue(
+        createRetriableStream(
+          throwError(() => new DPoPKeyReadError(new Error('read'))),
+          of({ token_type: 'DPoP' })
+        )
+      );
+      vi.spyOn(storagePersistenceService, 'read').mockReturnValue({
+        tokenEndpoint: 'tokenEndpoint',
+      });
+
+      // Act
+      const context = await firstValueFrom(
+        service.refreshTokensRequestTokens({} as CallbackContext, {
+          configId: 'configId1',
+          useDPoP: true,
+        })
+      );
+
+      // Assert
+      expect(context.authResult?.token_type).toBe('DPoP');
     });
 
     it('should call data service with correct headers if all params are good', async () => {

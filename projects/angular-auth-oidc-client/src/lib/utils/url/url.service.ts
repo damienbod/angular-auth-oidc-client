@@ -1,9 +1,10 @@
 import { HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { AuthOptions } from '../../auth-options';
 import { OpenIdConfiguration } from '../../config/openid-configuration';
+import { DPoPService } from '../../dpop/dpop.service';
 import { FlowsDataService } from '../../flows/flows-data.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
@@ -23,6 +24,7 @@ export class UrlService {
     StoragePersistenceService
   );
   private readonly jwtWindowCryptoService = inject(JwtWindowCryptoService);
+  private readonly dpopService = inject(DPoPService);
 
   getUrlParameter(urlToCheck: string, name: string): string {
     if (!urlToCheck) {
@@ -395,8 +397,11 @@ export class UrlService {
       'Authorize created. adding myautostate: ' + state
     );
 
-    return this.getCodeChallenge(configuration).pipe(
-      map((codeChallenge: string) => {
+    return forkJoin([
+      this.getCodeChallenge(configuration),
+      this.dpopService.getKeyThumbprint(configuration),
+    ]).pipe(
+      map(([codeChallenge, dpopJkt]) => {
         const {
           clientId,
           responseType,
@@ -416,6 +421,10 @@ export class UrlService {
         if (!configuration.disablePkce) {
           params = params.append('code_challenge', codeChallenge);
           params = params.append('code_challenge_method', 'S256');
+        }
+
+        if (dpopJkt) {
+          params = params.append('dpop_jkt', dpopJkt);
         }
 
         if (hdParam) {
@@ -496,7 +505,8 @@ export class UrlService {
     state: string,
     configuration: OpenIdConfiguration,
     prompt?: string,
-    customRequestParams?: { [key: string]: string | number | boolean }
+    customRequestParams?: { [key: string]: string | number | boolean },
+    dpopJkt?: string | null
   ): string {
     const authWellKnownEndPoints = this.storagePersistenceService.read(
       'authWellKnownEndPoints',
@@ -564,6 +574,11 @@ export class UrlService {
     ) {
       params = params.append('code_challenge', codeChallenge);
       params = params.append('code_challenge_method', 'S256');
+    }
+
+    // RFC 9449 section 10: binds the authorization code to the DPoP key
+    if (dpopJkt && this.flowHelper.isCurrentFlowCodeFlow(configuration)) {
+      params = params.append('dpop_jkt', dpopJkt);
     }
 
     const mergedParams = { ...customParamsAuthRequest, ...customRequestParams };
@@ -644,8 +659,11 @@ export class UrlService {
     const codeVerifier =
       this.flowsDataService.createCodeVerifier(configuration);
 
-    return this.jwtWindowCryptoService.generateCodeChallenge(codeVerifier).pipe(
-      map((codeChallenge: string) => {
+    return forkJoin([
+      this.jwtWindowCryptoService.generateCodeChallenge(codeVerifier),
+      this.dpopService.getKeyThumbprint(configuration),
+    ]).pipe(
+      map(([codeChallenge, dpopJkt]) => {
         const silentRenewUrl = this.getSilentRenewUrl(configuration);
 
         if (!silentRenewUrl) {
@@ -665,7 +683,8 @@ export class UrlService {
             state,
             configuration,
             'none',
-            customParams
+            customParams,
+            dpopJkt
           );
         }
 
@@ -744,8 +763,11 @@ export class UrlService {
       return of(null);
     }
 
-    return this.getCodeChallenge(config).pipe(
-      map((codeChallenge: string) => {
+    return forkJoin([
+      this.getCodeChallenge(config),
+      this.dpopService.getKeyThumbprint(config),
+    ]).pipe(
+      map(([codeChallenge, dpopJkt]) => {
         const authWellKnownEndPoints = this.storagePersistenceService.read(
           'authWellKnownEndPoints',
           config
@@ -761,7 +783,8 @@ export class UrlService {
             state,
             config,
             '',
-            customParams
+            customParams,
+            dpopJkt
           );
         }
 

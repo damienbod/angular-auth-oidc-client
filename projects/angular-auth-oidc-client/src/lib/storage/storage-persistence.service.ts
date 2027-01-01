@@ -22,7 +22,9 @@ export type StorageKeys =
   | 'redirect'
   | 'configIds'
   | 'jwtKeys'
-  | 'popupauth';
+  | 'popupauth'
+  | 'dpopKeyId'
+  | 'dpopStoredKeyId';
 
 @Injectable({ providedIn: 'root' })
 export class StoragePersistenceService {

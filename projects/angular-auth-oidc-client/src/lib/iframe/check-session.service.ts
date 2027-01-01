@@ -107,7 +107,8 @@ export class CheckSessionService implements OnDestroy {
 
   private init(configuration: OpenIdConfiguration): Observable<void> {
     if (this.wasIframeRefreshedRecently()) {
-      return of();
+      // emits, so that start() keeps scheduling the heartbeat with the existing iframe
+      return of(undefined);
     }
 
     const authWellKnownEndPoints =

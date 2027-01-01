@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
+import { HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { skip } from 'rxjs/operators';
 import { mockProvider } from '../../test/auto-mock';
+import { DPoPService } from '../dpop/dpop.service';
 import { createRetriableStream } from '../../test/create-retriable-stream.helper';
 import { DataService } from '../api/data.service';
 import { OpenIdConfiguration } from '../config/openid-configuration';
@@ -786,6 +788,49 @@ describe('UserService', () => {
         expect.objectContaining({ configId: 'configId1' }),
         'accessToken'
       );
+    });
+
+    it('should send a DPoP-bound access token with the DPoP scheme and a proof, and give the full response to the DPoP service', async () => {
+      // Arrange
+      const dpopService = TestBed.inject(DPoPService);
+
+      vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
+        'accessToken'
+      );
+      vi.spyOn(dpopService, 'isAccessTokenBound').mockReturnValue(true);
+      const sendSpy = vi
+        .spyOn(dpopService, 'sendToResource')
+        .mockImplementation((_config, _method, _url, send) =>
+          send({ Authorization: 'DPoP accessToken', DPoP: 'proof' })
+        );
+      const response = new HttpResponse({ body: DUMMY_USER_DATA });
+      const getSpy = vi
+        .spyOn(dataService, 'getForResponse')
+        .mockReturnValue(of(response));
+
+      mockStoredValues({
+        authWellKnownEndPoints: { userInfoEndpoint: 'userInfoEndpoint' },
+      });
+
+      // Act
+      const result = await getUserDataFromServer();
+      // Assert
+      const sent$ = sendSpy.mock.results[0].value as Observable<unknown>;
+
+      expect(await firstValueFrom(sent$)).toBe(response);
+      expect(result).toEqual(DUMMY_USER_DATA);
+      expect(sendSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ configId: 'configId1' }),
+        'GET',
+        'userInfoEndpoint',
+        expect.any(Function),
+        'accessToken'
+      );
+
+      const headers = getSpy.mock.calls[0][2];
+
+      expect(headers?.get('Authorization')).toBe('DPoP accessToken');
+      expect(headers?.get('DPoP')).toBe('proof');
     });
 
     it('should succeed when the first request fails and the retry succeeds', async () => {

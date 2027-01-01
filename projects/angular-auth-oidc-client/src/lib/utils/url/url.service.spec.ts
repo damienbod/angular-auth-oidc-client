@@ -4,6 +4,7 @@ import { firstValueFrom, of } from 'rxjs';
 import { mockProvider } from '../../../test/auto-mock';
 import { AuthOptions } from '../../auth-options';
 import { OpenIdConfiguration } from '../../config/openid-configuration';
+import { DPoPService } from '../../dpop/dpop.service';
 import { FlowsDataService } from '../../flows/flows-data.service';
 import { LoggerService } from '../../logging/services/logger.service';
 import { StoragePersistenceService } from '../../storage/storage-persistence.service';
@@ -830,6 +831,38 @@ describe('UrlService', () => {
       );
     });
 
+    it('should bind the code to the DPoP key with dpop_jkt if the config uses DPoP', async () => {
+      // Arrange
+      vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
+      vi.spyOn(TestBed.inject(DPoPService), 'getKeyThumbprint').mockReturnValue(
+        of('key-thumbprint')
+      );
+      vi.spyOn(jwtWindowCryptoService, 'generateCodeChallenge').mockReturnValue(
+        of('some-code-challenge')
+      );
+      mockAuthWellKnownEndpoints({
+        authorizationEndpoint: 'authorizationEndpoint',
+      });
+
+      // Act
+      const result = await firstValueFrom(
+        service.getAuthorizeUrl({
+          configId: 'configId1',
+          redirectUrl: 'some-redirectUrl',
+          clientId: 'some-clientId',
+          responseType: 'code',
+          scope: 'testScope',
+          useDPoP: true,
+          customParamsAuthRequest: { any: 'thing' },
+        })
+      );
+
+      // Assert
+      expect(result).toBe(
+        'authorizationEndpoint?client_id=some-clientId&redirect_uri=some-redirectUrl&response_type=code&scope=testScope&nonce=undefined&state=undefined&code_challenge=some-code-challenge&code_challenge_method=S256&dpop_jkt=key-thumbprint&any=thing'
+      );
+    });
+
     it('should create an implicit flow url without code challenge if current flow is NOT code flow', async () => {
       // Arrange
       vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(false);
@@ -911,6 +944,33 @@ describe('UrlService', () => {
       expect(generateCodeChallengeSpy).toHaveBeenCalledWith('codeVerifier');
       expect(result).toBe(
         'authorizationEndpoint?client_id=clientId&redirect_uri=http%3A%2F%2Fany-url.com&response_type=responseType&scope=testScope&nonce=testNonce&state=testState&code_challenge=codeChallenge&code_challenge_method=S256&prompt=none'
+      );
+    });
+
+    it('should bind the code of a silent renew to the DPoP key with dpop_jkt', async () => {
+      // Arrange
+      vi.spyOn(flowHelper, 'isCurrentFlowCodeFlow').mockReturnValue(true);
+      vi.spyOn(flowsDataService, 'createCodeVerifier').mockReturnValue(
+        'codeVerifier'
+      );
+      vi.spyOn(jwtWindowCryptoService, 'generateCodeChallenge').mockReturnValue(
+        of('codeChallenge')
+      );
+      vi.spyOn(TestBed.inject(DPoPService), 'getKeyThumbprint').mockReturnValue(
+        of('key-thumbprint')
+      );
+
+      // Act
+      const result = await firstValueFrom(
+        service.getRefreshSessionSilentRenewUrl({
+          ...silentRenewConfig,
+          useDPoP: true,
+        })
+      );
+
+      // Assert
+      expect(result).toBe(
+        'authorizationEndpoint?client_id=clientId&redirect_uri=http%3A%2F%2Fany-url.com&response_type=responseType&scope=testScope&nonce=testNonce&state=testState&code_challenge=codeChallenge&code_challenge_method=S256&dpop_jkt=key-thumbprint&prompt=none'
       );
     });
 
@@ -1207,6 +1267,41 @@ describe('UrlService', () => {
         );
       }
     );
+
+    it('should bind the code to the DPoP key with dpop_jkt if the config uses DPoP', async () => {
+      // Arrange
+      vi.spyOn(
+        flowsDataService,
+        'getExistingOrCreateAuthStateControl'
+      ).mockReturnValue('testState');
+      vi.spyOn(flowsDataService, 'createNonce').mockReturnValue('testNonce');
+      vi.spyOn(flowsDataService, 'createCodeVerifier').mockReturnValue(
+        'testCodeVerifier'
+      );
+      vi.spyOn(jwtWindowCryptoService, 'generateCodeChallenge').mockReturnValue(
+        of('testCodeChallenge')
+      );
+      vi.spyOn(TestBed.inject(DPoPService), 'getKeyThumbprint').mockReturnValue(
+        of('key-thumbprint')
+      );
+
+      // Act
+      const result = await firstValueFrom(
+        service.createBodyForParCodeFlowRequest({
+          clientId: 'testClientId',
+          responseType: 'testResponseType',
+          scope: 'testScope',
+          redirectUrl: 'testRedirectUrl',
+          useDPoP: true,
+        })
+      );
+
+      // Assert
+      expect(result).toBe(
+        basicParBody +
+          '&code_challenge=testCodeChallenge&code_challenge_method=S256&dpop_jkt=key-thumbprint'
+      );
+    });
 
     it('should omit code_challenge and code_challenge_method when disablePkce is true', async () => {
       // Arrange
