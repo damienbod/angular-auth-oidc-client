@@ -3,7 +3,9 @@
 ### 2027-01-01 22.1.0
 - feat(validation): support ML-DSA id_token signatures (RFC 9964)
   - [PR](https://github.com/damienbod/angular-auth-oidc-client/pull/2431)
-  
+- fix(validation): pick the signing key that fits the id_token
+  - [PR](https://github.com/damienbod/angular-auth-oidc-client/pull/2420)
+
 ### 2026-12-20 22.0.4
 - Updated packages
 - Updated build
