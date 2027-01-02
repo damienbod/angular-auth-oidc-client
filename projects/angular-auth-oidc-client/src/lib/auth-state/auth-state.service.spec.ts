@@ -369,30 +369,26 @@ describe('AuthStateService', () => {
       expect(spy).toHaveBeenCalledTimes(1);
     });
 
-    it('should call setAuthenticatedAndFireEvent() method', () => {
-      const spy = vi
-        .spyOn(authStateService, 'setAuthenticatedAndFireEvent')
-        .mockReturnValue(undefined);
-      const authResult = {
-        id_token: 'idtoken',
-        access_token: 'accesstoken',
-        expires_in: 330,
-        token_type: 'Bearer',
-        refresh_token: '9UuSQKx_UaGJSEvfHW2NK6FxAPSVvK-oVyeOb1Sstz0',
-        scope: 'openid profile email taler_api offline_access',
-        state: '7bad349c97cd7391abb6dfc41ec8c8e8ee8yeprJL',
-        session_state:
-          'gjNckdb8h4HS5us_3oz68oqsAhvNMOMpgsJNqrhy7kM.rBe66j0WPYpSx_c4vLM-5w',
-      };
+    it('should emit the authenticated state', () => {
+      // Arrange
+      const config = { configId: 'configId1' };
+      const spy = vi.fn();
 
-      authStateService.setAuthorizationData(
-        'not used',
-        authResult,
-        { configId: 'configId1' },
-        [{ configId: 'configId1' }]
-      );
+      authStateService.authenticated$.subscribe(spy);
+      spy.mockClear();
 
-      expect(spy).toHaveBeenCalled();
+      // Act
+      authStateService.setAuthorizationData('accesstoken', null, config, [
+        config,
+      ]);
+
+      // Assert
+      expect(spy).toHaveBeenCalledExactlyOnceWith({
+        isAuthenticated: true,
+        allConfigsAuthenticated: [
+          { configId: 'configId1', isAuthenticated: true },
+        ],
+      });
     });
   });
 
@@ -418,11 +414,19 @@ describe('AuthStateService', () => {
       expect(result).toBe('');
     });
 
-    it('should return false if storagePersistenceService returns something falsy but authorized', () => {
-      vi.spyOn(authStateService, 'isAuthenticated').mockReturnValue(true);
-      vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue('');
+    it('should return an empty string when the access token is gone after the authenticated check', () => {
+      // Arrange
+      vi.spyOn(storagePersistenceService, 'getAccessToken')
+        .mockReturnValueOnce('someAccessToken')
+        .mockReturnValue('');
+      vi.spyOn(storagePersistenceService, 'getIdToken').mockReturnValue(
+        'someIdToken'
+      );
+
+      // Act
       const result = authStateService.getAccessToken({ configId: 'configId1' });
 
+      // Assert
       expect(result).toBe('');
     });
 
@@ -475,23 +479,25 @@ describe('AuthStateService', () => {
       expect(result).toBe(null);
     });
 
-    it('should return false if storagePersistenceService returns something falsy but authorized', () => {
-      vi.spyOn(authStateService, 'isAuthenticated').mockReturnValue(true);
+    it('should return an empty result when authorized and the stored result is empty', () => {
+      // Arrange
+      vi.spyOn(storagePersistenceService, 'getAccessToken').mockReturnValue(
+        'someAccessToken'
+      );
+      vi.spyOn(storagePersistenceService, 'getIdToken').mockReturnValue(
+        'someIdToken'
+      );
       vi.spyOn(
         storagePersistenceService,
         'getAuthenticationResult'
-      ).mockImplementation((...args: any[]): any => {
-        if (args[0]?.configId === 'configId1') {
-          return {};
-        }
+      ).mockReturnValue({});
 
-        return undefined;
-      });
-
+      // Act
       const result = authStateService.getAuthenticationResult({
         configId: 'configId1',
       });
 
+      // Assert
       expect(result).toEqual({});
     });
 

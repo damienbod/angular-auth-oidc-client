@@ -212,67 +212,56 @@ describe('RefreshSessionService', () => {
       expect(writeSpy).not.toHaveBeenCalled();
     });
 
-    it('should call resetSilentRenewRunning in case of an error', async () => {
+    it('should call resetSilentRenewRunning when the refresh times out', async () => {
       // Arrange
-      vi.spyOn(refreshSessionService, 'forceRefreshSession').mockReturnValue(
-        throwError(() => new Error('error'))
+      arrangeRefreshTokenFlow(NEVER);
+      const resetSilentRenewRunningSpy = vi.spyOn(
+        flowsDataService,
+        'resetSilentRenewRunning'
       );
-      vi.spyOn(flowsDataService, 'resetSilentRenewRunning').mockReturnValue(
-        undefined
-      );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          useRefreshToken: false,
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
+      const config = { configId: 'configId1', silentRenewTimeoutInSeconds: 10 };
       // Act
-      const result = firstValueFrom(
-        refreshSessionService.userForceRefreshSession(allConfigs[0], allConfigs)
-      );
+      const error = firstValueFrom(
+        refreshSessionService.userForceRefreshSession(config, [config])
+      ).catch((err: unknown) => err);
+
+      await vi.advanceTimersByTimeAsync(10_000);
 
       // Assert
-      await expect(result).rejects.toBeInstanceOf(Error);
-      expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledTimes(1);
-      expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledWith(
-        allConfigs[0]
+      expect(await error).toBeInstanceOf(TimeoutError);
+      expect(resetSilentRenewRunningSpy).toHaveBeenCalledExactlyOnceWith(
+        config
       );
     });
 
     it('should call resetSilentRenewRunning in case of no error', async () => {
       // Arrange
-      vi.spyOn(refreshSessionService, 'forceRefreshSession').mockReturnValue(
-        of({} as LoginResponse)
+      arrangeRefreshTokenFlow(of(null as any));
+      vi.spyOn(authStateService, 'areAuthStorageTokensValid').mockReturnValue(
+        true
       );
-      vi.spyOn(flowsDataService, 'resetSilentRenewRunning').mockReturnValue(
-        undefined
+      const resetSilentRenewRunningSpy = vi.spyOn(
+        flowsDataService,
+        'resetSilentRenewRunning'
       );
-      const allConfigs = [
-        {
-          configId: 'configId1',
-          useRefreshToken: false,
-          silentRenewTimeoutInSeconds: 10,
-        },
-      ];
-
+      const config = { configId: 'configId1', silentRenewTimeoutInSeconds: 10 };
       // Act
-      await firstValueFrom(
-        refreshSessionService.userForceRefreshSession(allConfigs[0], allConfigs)
+      const result = await firstValueFrom(
+        refreshSessionService.userForceRefreshSession(config, [config])
       );
 
       // Assert
-      expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledTimes(1);
-      expect(flowsDataService.resetSilentRenewRunning).toHaveBeenCalledWith(
-        allConfigs[0]
+      expect(result.isAuthenticated).toBe(true);
+      expect(resetSilentRenewRunningSpy).toHaveBeenCalledExactlyOnceWith(
+        config
       );
     });
 
     it('should throw an error and not start a refresh when no config is given', async () => {
       // Arrange
-      const forceRefreshSessionSpy = vi.spyOn(
-        refreshSessionService,
-        'forceRefreshSession'
+      const setSilentRenewRunningSpy = vi.spyOn(
+        flowsDataService,
+        'setSilentRenewRunning'
       );
       const writeSpy = vi.spyOn(storagePersistenceService, 'write');
       const resetSilentRenewRunningSpy = vi.spyOn(
@@ -290,7 +279,7 @@ describe('RefreshSessionService', () => {
       await expect(result).rejects.toThrow(
         'Please provide a configuration before setting up the module'
       );
-      expect(forceRefreshSessionSpy).not.toHaveBeenCalled();
+      expect(setSilentRenewRunningSpy).not.toHaveBeenCalled();
       expect(writeSpy).not.toHaveBeenCalled();
       expect(resetSilentRenewRunningSpy).not.toHaveBeenCalled();
     });
